@@ -1,1 +1,2261 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fatura Destek Programı | Askıda Fatura</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Georgia', 'Cambria', 'Times New Roman', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Supabase JS v2 CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- QRCode.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
 
+    <style>
+        /* 5 Kurumsal Tema Rengi */
+        :root {
+            --theme-primary: #059669;
+            --theme-primary-hover: #047857;
+            --theme-hero-from: #064e3b;
+            --theme-hero-via: #0f172a;
+            --theme-hero-to: #115e59;
+        }
+        [data-theme="ocean"] {
+            --theme-primary: #0284c7;
+            --theme-primary-hover: #0369a1;
+            --theme-hero-from: #0c4a6e;
+            --theme-hero-via: #0f172a;
+            --theme-hero-to: #155e75;
+        }
+        [data-theme="indigo"] {
+            --theme-primary: #4f46e5;
+            --theme-primary-hover: #4338ca;
+            --theme-hero-from: #312e81;
+            --theme-hero-via: #0f172a;
+            --theme-hero-to: #3730a3;
+        }
+        [data-theme="burgundy"] {
+            --theme-primary: #be123c;
+            --theme-primary-hover: #9f1239;
+            --theme-hero-from: #881337;
+            --theme-hero-via: #0f172a;
+            --theme-hero-to: #4c0519;
+        }
+        [data-theme="amber"] {
+            --theme-primary: #d97706;
+            --theme-primary-hover: #b45309;
+            --theme-hero-from: #78350f;
+            --theme-hero-via: #0f172a;
+            --theme-hero-to: #92400e;
+        }
+
+        .theme-hero { background: linear-gradient(135deg, var(--theme-hero-from) 0%, var(--theme-hero-via) 55%, var(--theme-hero-to) 100%); }
+        .theme-btn { background-color: var(--theme-primary); }
+        .theme-btn:hover { background-color: var(--theme-primary-hover); }
+        .theme-text { color: var(--theme-primary); }
+        /* Fatura kartlarında abone numarasını kolay fark edilir yap */
+        .subscriber-number-highlight {
+            display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px;
+            padding: 7px 10px; border: 1.5px solid #86efac; border-radius: 10px;
+            background: #ecfdf5; color: #065f46; line-height: 1.2;
+        }
+        .subscriber-number-highlight .subscriber-label { font-size: 9px; font-weight: 800; letter-spacing: .08em; color: #047857; }
+        .subscriber-number-highlight .subscriber-value { font-size: 14px; font-weight: 900; letter-spacing: .045em; color: #064e3b; }
+        .dark .subscriber-number-highlight { background: #073b2b; border-color: #059669; }
+        .dark .subscriber-number-highlight .subscriber-label { color: #6ee7b7; }
+        .dark .subscriber-number-highlight .subscriber-value { color: #d1fae5; }
+        /* İstatistik kartları: belirgin renkli zemin, çerçeve ve rakamlar */
+        .stat-card-total { background:#eef2ff !important; border-color:#818cf8 !important; }
+        .stat-card-total #stat-total-all { color:#4338ca !important; }
+        .stat-card-total > div:first-child > span { color:#4338ca !important; }
+        .stat-card-paid { background:#ecfdf5 !important; border-color:#34d399 !important; }
+        .stat-card-paid #stat-total-paid { color:#047857 !important; }
+        .stat-card-remaining { background:#fff1f2 !important; border-color:#fb7185 !important; }
+        .stat-card-remaining #stat-total-remaining { color:#be123c !important; }
+        .stat-card-donors { background:#fffbeb !important; border-color:#fbbf24 !important; }
+        .stat-card-donors #stat-donor-count { color:#b45309 !important; }
+        .dark .stat-card-total { background:#24204a !important; border-color:#6366f1 !important; }
+        .dark .stat-card-paid { background:#073b2b !important; border-color:#059669 !important; }
+        .dark .stat-card-remaining { background:#4a1726 !important; border-color:#e11d48 !important; }
+        .dark .stat-card-donors { background:#49320b !important; border-color:#d97706 !important; }
+        /* Karanlık modda istatistik kartlarının yazı kontrastını yükselt */
+        .dark .stat-card-total #stat-total-all,
+        .dark .stat-card-total > div:first-child > span { color:#c7d2fe !important; }
+        .dark .stat-card-paid #stat-total-paid,
+        .dark .stat-card-paid > div:first-child > span { color:#a7f3d0 !important; }
+        .dark .stat-card-remaining #stat-total-remaining,
+        .dark .stat-card-remaining > div:first-child > span { color:#fecdd3 !important; }
+        .dark .stat-card-donors #stat-donor-count,
+        .dark .stat-card-donors > div:first-child > span { color:#fde68a !important; }
+        .dark .stat-card-total #stat-pending-invoices,
+        .dark .stat-card-paid .text-xs,
+        .dark .stat-card-remaining .text-xs,
+        .dark .stat-card-donors .text-xs { color:#cbd5e1 !important; }
+
+
+        .invoice-card { transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease; }
+        .invoice-card:hover { transform: translateY(-4px); box-shadow: 0 22px 28px -8px rgba(15, 23, 42, 0.14); }
+        /* Tamamlanan faturalar belirgin biçimde silik; TAMAMLANDI damgası okunaklı kalır. */
+        .completed-card-content { opacity: 0.32; filter: grayscale(0.72) saturate(0.35); }
+        .dark .completed-card-content { opacity: 0.38; filter: grayscale(0.65) saturate(0.38); }
+        .invoice-card-completed { background-color: #f7faf9; border-color: #d7e5df !important; }
+        .invoice-card-completed > div:first-of-type > div:first-child { opacity: 0.35; }
+        .invoice-card-completed > div:last-child button { opacity: 0.55; }
+        .dark .invoice-card-completed { background-color: #111b18; border-color: #29483d !important; }
+        .dark .invoice-card-completed > div:last-child button { opacity: 0.62; }
+        .completed-stamp { opacity: 1 !important; }
+        .progress-fill { transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1); }
+
+        .completed-stamp {
+            transform: none;
+            letter-spacing: 0.14em;
+            border: 3px double #059669;
+            color: #059669;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(2px);
+            text-align: center;
+            max-width: calc(100% - 2rem);
+            white-space: normal;
+            line-height: 1.25;
+        }
+        .dark .completed-stamp {
+            background: rgba(15, 23, 42, 0.84);
+            color: #34d399;
+            border-color: #34d399;
+        }
+
+        @keyframes toastIn {
+            from { transform: translateY(16px) scale(0.96); opacity: 0; }
+            to { transform: translateY(0) scale(1); opacity: 1; }
+        }
+        .toast-item { animation: toastIn 0.25s ease-out forwards; }
+
+        /* Yazdırma (Teşekkür Belgesi / PDF Rapor) */
+        @media print {
+            body * { visibility: hidden !important; }
+            .print-active, .print-active * { visibility: visible !important; }
+            .print-active {
+                position: fixed !important;
+                inset: 0 !important;
+                width: 100% !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 32px !important;
+                background: #ffffff !important;
+                color: #0f172a !important;
+                box-shadow: none !important;
+                z-index: 99999 !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased pb-20 md:pb-0 transition-colors duration-200">
+
+    <!-- Toast Bildirim Alanı -->
+    <div id="toast-container" class="fixed bottom-20 md:bottom-5 right-4 left-4 sm:left-auto z-[150] flex flex-col gap-2 max-w-sm w-full pointer-events-none no-print"></div>
+
+    <!-- ========================================================== -->
+    <!-- 1. ÜST MENÜ (HEADER)                                       -->
+    <!-- ========================================================== -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div id="header-logo-container" class="w-10 h-10 rounded-xl theme-btn text-white flex items-center justify-center shadow-sm shrink-0 overflow-hidden">
+                    <i data-lucide="hand-heart" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                    <h1 id="nav-site-title" class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate leading-tight">Fatura Destek Programı</h1>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span id="connection-badge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
+                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
+                            Supabase bağlantısı yok
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="toggleDarkMode()" title="Karanlık / Aydınlık Mod" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center transition-colors border border-slate-200 dark:border-slate-700">
+                    <i id="dark-mode-icon" data-lucide="moon" class="w-4 h-4"></i>
+                </button>
+                <button type="button" onclick="openModal('iban-modal')" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    <span>IBAN & QR</span>
+                </button>
+                <button onclick="openAdminGate()" class="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-slate-900 dark:theme-btn hover:opacity-95 shadow-sm transition-all active:scale-95">
+                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 dark:text-white"></i>
+                    <span class="hidden sm:inline">Yönetici Girişi</span>
+                    <span class="sm:hidden">Panel</span>
+                    <span id="nav-pending-dot" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center border-2 border-white dark:border-slate-900">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow no-print">
+        <!-- ========================================================== -->
+        <!-- 2. DİNAMİK HERO BAŞLIK VE AÇIKLAMA                         -->
+        <!-- ========================================================== -->
+        <section class="theme-hero text-white pt-10 pb-16 sm:pt-14 sm:pb-20 relative overflow-hidden">
+            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_55%)] pointer-events-none"></div>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold uppercase tracking-wider mb-4">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-300"></i>
+                    Şeffaf & Güvenli Dayanışma
+                </span>
+                <h2 id="hero-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mx-auto">Fatura Destek Programı</h2>
+                <p id="hero-subtitle" class="mt-4 text-base sm:text-lg lg:text-xl text-white/95 max-w-3xl mx-auto leading-relaxed font-medium">
+                    İhtiyaç sahibi ailelerin elektrik, su, doğalgaz, internet ve kira faturalarının tamamını veya dilediğiniz tutar kadarını (parçalı olarak) üstlenerek dayanışmaya katılabilirsiniz.
+                </p>
+                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+                    <a href="#invoices-section" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 font-extrabold text-sm shadow-lg hover:bg-slate-100 transition-all active:scale-95">
+                        <i data-lucide="hand-heart" class="w-4 h-4 text-emerald-600"></i>
+                        Faturaları İncele & Destek Ol
+                    </a>
+                    <button type="button" onclick="openModal('iban-modal')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm transition-all">
+                        <i data-lucide="landmark" class="w-4 h-4"></i>
+                        IBAN Bilgileri
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- 3. CANLI İSTATİSTİK KARTLARI + GENEL İLERLEME ÇUBUĞU       -->
+        <!-- ========================================================== -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10 space-y-4">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="stat-card-total rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Toplam Fatura</span>
+                        <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="layers" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="stat-total-all" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-indigo-700 dark:text-indigo-300 truncate">₺0,00</div>
+                    <div id="stat-pending-invoices" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 destek bekleyen kayıt</div>
+                </div>
+
+                <div class="stat-card-paid rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">Ödenen</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="stat-total-paid" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 truncate">₺0,00</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Onaylanmış destekler</div>
+                </div>
+
+                <div class="stat-card-remaining rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wide">Kalan</span>
+                        <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="stat-total-remaining" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-rose-600 dark:text-rose-400 truncate">₺0,00</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Toplam kalan ihtiyaç</div>
+                </div>
+
+                <div class="stat-card-donors rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <span class="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Destekçi Sayısı</span>
+                        <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                            <i data-lucide="users" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                    <div id="stat-donor-count" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">0</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Onaylı hayırsever</div>
+                </div>
+            </div>
+
+            <!-- Genel İlerleme Çubuğu -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
+                <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
+                    <span class="text-slate-600 dark:text-slate-300">Genel Kampanya Tamamlanma Oranı</span>
+                    <span id="stat-global-pct" class="theme-text font-extrabold">%0</span>
+                </div>
+                <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
+                    <div id="stat-global-bar" class="progress-fill h-full theme-btn rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Gönülden Bir Söz -->
+            <div id="campaign-quote-card" class="relative mt-5 overflow-hidden rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 via-white to-green-100 dark:from-emerald-950/60 dark:via-slate-900 dark:to-green-950/50 p-5 sm:p-7 shadow-sm">
+                <div class="absolute -right-3 -top-5 text-emerald-200/70 dark:text-emerald-800/40 text-8xl font-serif select-none">”</div>
+                <div class="relative flex items-start gap-3 sm:gap-4">
+                    <span class="text-5xl sm:text-6xl leading-none font-serif text-emerald-500/80 select-none">“</span>
+                    <div class="min-w-0 flex-1 text-center">
+                        <div class="inline-flex items-center gap-2 rounded-full theme-btn px-4 py-1.5 text-white text-sm sm:text-base font-extrabold mb-3">
+                            <i data-lucide="hand-heart" class="w-4 h-4"></i>
+                            Gönülden Bir Söz
+                        </div>
+                        <p id="campaign-quote-text" class="text-base sm:text-lg lg:text-xl leading-relaxed font-bold italic text-slate-800 dark:text-slate-100">Paylaşmak, sadece bir faturayı değil; bir ailenin umudunu da aydınlatır.</p>
+                        <div id="campaign-quote-dots" class="flex justify-center gap-2 mt-4" aria-label="Söz seçimi"></div>
+                    </div>
+                    <i data-lucide="heart-handshake" class="hidden sm:block w-10 h-10 text-emerald-500 shrink-0 mt-8"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- 4. FİLTRELEME, SIRALAMA VE BELİRGİN FATURA KARTLARI        -->
+        <!-- ========================================================== -->
+        <section id="invoices-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+            <div class="mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Askıdaki Faturalar</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Faturaları inceleyebilir, tamamını veya dilediğiniz tutarı destekleyebilirsiniz.</p>
+            </div>
+
+            <!-- Fatura Kartları Grid -->
+            <div id="invoices-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+            <div class="mt-8 flex justify-center">
+                <button onclick="openAllInvoicesPosterModal()" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl theme-btn text-white text-sm font-bold shadow-sm transition-all active:scale-95">
+                    <i data-lucide="image-down" class="w-4 h-4"></i>
+                    Tüm Faturalar Görseli İndir
+                </button>
+            </div>
+        </section>
+
+        <!-- ========================================================== -->
+        <!-- 5. HAYIRSEVERLER DUVARI (LİSTE GÖRÜNÜMÜ - BELGESİZ)        -->
+        <!-- ========================================================== -->
+        <section id="donors-section" class="bg-slate-100/80 dark:bg-slate-900/50 border-y border-slate-200 dark:border-slate-800 py-12">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="mb-6">
+                    <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center gap-2.5">
+                        <span class="w-9 h-9 rounded-xl theme-btn text-white flex items-center justify-center shadow-sm">
+                            <i data-lucide="award" class="w-5 h-5"></i>
+                        </span>
+                        Hayırseverler Duvarı
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Yönetici onayından geçmiş desteklerin güncel listesi.</p>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                    <div id="donors-list" class="divide-y divide-slate-100 dark:divide-slate-800"></div>
+                    <div id="donors-pagination" class="border-t border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3" aria-label="Hayırseverler listesi sayfaları"></div>
+                </div>
+                <div class="mt-4 text-center">
+                    <button type="button" onclick="openModal('iban-modal')" class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl theme-btn text-white font-bold text-sm shadow-sm">
+                        <i data-lucide="qr-code" class="w-4 h-4"></i> IBAN ve QR Kod ile Destek Ol
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================== -->
+    <!-- 6. ALT BÖLÜM (FOOTER - DİNAMİK IBAN, QR KOD, AÇIKLAMA)     -->
+    <!-- ========================================================== -->
+    <footer id="footer-iban" class="bg-slate-900 text-white pt-12 pb-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-slate-800/90 border-2 border-slate-700 rounded-3xl p-6 sm:p-8 lg:p-10 shadow-2xl">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                    <div class="lg:col-span-5 space-y-3">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+                            <i data-lucide="landmark" class="w-3.5 h-3.5"></i>
+                            Resmi Havale / EFT Hesabı
+                        </span>
+                        <h3 id="footer-title" class="text-2xl sm:text-3xl font-extrabold text-white">Fatura Destek Programı</h3>
+                        <p id="footer-desc" class="text-slate-300 text-sm sm:text-base leading-relaxed"></p>
+                        <div class="pt-2">
+                            <button onclick="shareGeneralWhatsApp()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl theme-btn text-white text-sm font-bold transition-all shadow-sm">
+                                <i data-lucide="share-2" class="w-4 h-4"></i>
+                                IBAN Bilgisini WhatsApp'ta Paylaş
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-5">
+                        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-4">
+                            <div>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Hesap Sahibi</span>
+                                <div id="footer-account-holder" class="text-sm sm:text-base font-bold text-white mt-0.5">-</div>
+                            </div>
+                            <div>
+                                <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-1.5">IBAN Numarası</span>
+                                <div class="flex items-center gap-2 bg-slate-800 border border-slate-600 rounded-xl p-2.5">
+                                    <code id="footer-iban-text" class="text-xs sm:text-sm font-mono font-bold text-emerald-400 flex-1 break-all select-all"></code>
+                                    <button onclick="copyElementText('footer-iban-text', 'IBAN panoya kopyalandı!')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg theme-btn text-white text-xs font-bold">
+                                        <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyala
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-2 flex flex-col items-center justify-center">
+                        <div class="bg-white p-3 rounded-2xl shadow-lg border-4 border-white/20">
+                            <div id="footer-qrcode" class="w-32 h-32 flex items-center justify-center"></div>
+                        </div>
+                        <span class="text-[11px] font-semibold text-slate-300 mt-2 text-center">IBAN Karekod</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+                <div>© <span id="current-year"></span> <span id="footer-copy-title">Fatura Destek Programı</span>. Tüm hakları saklıdır.</div>
+                <button onclick="openAdminGate()" class="hover:text-white font-semibold transition-colors">Yönetici Paneli</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- IBAN VE QR HIZLI ERİŞİM PENCERESİ -->
+    <div id="iban-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm no-print" onclick="if(event.target===this) closeModal('iban-modal')" role="dialog" aria-modal="true" aria-labelledby="iban-modal-title">
+        <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl">
+            <div class="sticky top-0 z-10 flex items-center justify-between gap-3 px-5 py-4 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 rounded-t-3xl">
+                <div>
+                    <h3 id="iban-modal-title" class="text-lg font-extrabold text-slate-900 dark:text-white">Banka Hesap Bilgileri</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Havale / EFT ile güvenle destek olun.</p>
+                </div>
+                <button type="button" onclick="closeModal('iban-modal')" aria-label="Pencereyi kapat" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-200 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <div class="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/80 dark:bg-emerald-950/25 p-4">
+                    <div class="flex items-center gap-2 mb-2 text-emerald-800 dark:text-emerald-300">
+                        <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                        <strong class="text-sm font-extrabold">Değerli hayırseverimiz,</strong>
+                    </div>
+                    <p id="modal-footer-desc" class="text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300"></p>
+                </div>
+                <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+                    <div>
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Hesap Sahibi</span>
+                        <div id="modal-account-holder" class="mt-1 text-sm font-extrabold text-slate-900 dark:text-white">-</div>
+                    </div>
+                    <div class="border-t border-slate-200 dark:border-slate-700 pt-3">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">IBAN Numarası</span>
+                        <div class="flex items-center gap-2">
+                            <code id="modal-iban-text" class="min-w-0 flex-1 text-xs sm:text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400 break-all">-</code>
+                            <button type="button" onclick="copyElementText('modal-iban-text', 'IBAN panoya kopyalandı!')" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl theme-btn text-white text-xs font-bold">
+                                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Kopyala
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="rounded-2xl border border-slate-200 dark:border-slate-700 p-4 flex flex-col items-center gap-2">
+                    <div class="text-sm font-extrabold text-slate-900 dark:text-white">QR Kod ile destek olun</div>
+                    <div class="bg-white rounded-xl p-3 min-w-[150px] min-h-[150px] flex items-center justify-center shadow-sm">
+                        <div id="modal-qrcode" class="w-[130px] h-[130px] flex items-center justify-center"></div>
+                    </div>
+                    <p class="text-[11px] text-center text-slate-500 dark:text-slate-400">Karekod, yönetici panelindeki kayıtlı IBAN bilgisine göre oluşturulur.</p>
+                </div>
+                <button type="button" onclick="shareGeneralWhatsApp()" class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold">
+                    <i data-lucide="share-2" class="w-4 h-4"></i> IBAN Bilgisini Paylaş
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MOBİL SABİT ALT BAR -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-4 py-2.5 flex items-center gap-2 shadow-2xl no-print">
+        <button onclick="copyElementText('footer-iban-text', 'IBAN panoya kopyalandı!')" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-300 dark:border-slate-700 font-bold text-xs flex items-center justify-center gap-1.5">
+            <i data-lucide="copy" class="w-4 h-4"></i> IBAN Kopyala
+        </button>
+        <a href="#invoices-section" class="flex-1 py-2.5 rounded-xl theme-btn text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm">
+            <i data-lucide="hand-heart" class="w-4 h-4"></i> Destek Ol
+        </a>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 1: PARÇALI ÖDEME BİLDİRİMİ                           -->
+    <!-- ========================================================== -->
+    <div id="payment-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/70 backdrop-blur-sm no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border-2 border-slate-200 dark:border-slate-700">
+            <div class="sticky top-0 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 px-6 py-4 flex items-center justify-between rounded-t-3xl z-10">
+                <div>
+                    <h3 class="text-lg font-extrabold">Destek Ol / Ödeme Bildir</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Bildiriminiz yönetici onayından sonra faturaya işlenir.</p>
+                </div>
+                <button onclick="closeModal('payment-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span id="pay-modal-category" class="inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700"></span>
+                        <span id="pay-modal-subno" class="inline-flex items-center rounded-xl border-2 border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/50 px-3 py-2 font-mono text-sm sm:text-base font-extrabold text-emerald-800 dark:text-emerald-300 tracking-wider shadow-sm"></span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-white dark:bg-slate-900 rounded-xl p-2 border border-slate-200 dark:border-slate-700">
+                            <div class="text-[10px] font-bold text-slate-400 uppercase">Toplam</div>
+                            <div id="pay-modal-total" class="text-sm font-extrabold mt-0.5"></div>
+                        </div>
+                        <div class="bg-emerald-50 dark:bg-emerald-950/50 rounded-xl p-2 border border-emerald-200 dark:border-emerald-800">
+                            <div class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Ödenen</div>
+                            <div id="pay-modal-paid" class="text-sm font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5"></div>
+                        </div>
+                        <div class="bg-rose-50 dark:bg-rose-950/50 rounded-xl p-2 border border-rose-200 dark:border-rose-800">
+                            <div class="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase">Kalan</div>
+                            <div id="pay-modal-remaining" class="text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-0.5"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="button" onclick="openModal('iban-modal')" class="w-full flex items-center justify-between gap-3 rounded-2xl border-2 border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 px-4 py-3 text-left hover:bg-emerald-100 dark:hover:bg-emerald-950/50 transition-colors">
+                    <span class="flex items-center gap-3 min-w-0">
+                        <span class="w-10 h-10 shrink-0 rounded-xl bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 flex items-center justify-center shadow-sm">
+                            <i data-lucide="landmark" class="w-5 h-5"></i>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block text-sm font-extrabold text-emerald-900 dark:text-emerald-300">IBAN ve QR Kod Bilgilerini Gör</span>
+                            <span class="block text-xs text-emerald-800/75 dark:text-emerald-400/80 mt-0.5">Havale / EFT ile destek olmak için</span>
+                        </span>
+                    </span>
+                    <i data-lucide="chevron-right" class="w-5 h-5 shrink-0 text-emerald-700 dark:text-emerald-400"></i>
+                </button>
+
+                <form id="payment-form" onsubmit="submitPublicPayment(event)" class="space-y-4">
+                    <input type="hidden" id="pay-invoice-id">
+                    <div>
+                        <label class="block text-xs font-bold mb-2">Hızlı Tutar Seçimi</label>
+                        <div class="grid grid-cols-3 gap-2">
+                            <button type="button" onclick="setQuickAmount(0.25)" class="py-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-xs font-bold">%25 Öde</button>
+                            <button type="button" onclick="setQuickAmount(0.50)" class="py-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 hover:border-emerald-500 text-xs font-bold">%50 Öde</button>
+                            <button type="button" onclick="setQuickAmount(1)" class="py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 text-xs font-bold">Kalanın Tamamı</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Destek Tutarı (₺) *</label>
+                        <input type="number" step="0.01" min="1" id="pay-amount" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Ad Soyad</label>
+                        <input type="text" id="pay-donor-name" placeholder="Örn: Ahmet Yılmaz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                        <label class="flex items-center gap-2 mt-2 cursor-pointer select-none">
+                            <input type="checkbox" id="pay-anonymous" onchange="toggleAnonDonor()" class="w-4 h-4 rounded text-emerald-600">
+                            <span class="text-xs text-slate-600 dark:text-slate-300">İsmim gizli kalsın (<strong>İsimsiz Hayırsever</strong>)</span>
+                        </label>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Dekont Açıklama Notu</label>
+                        <textarea id="pay-note" rows="2" placeholder="Havale açıklaması veya iyi dileğiniz..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm resize-none"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold mb-1">Dekont Görseli (Base64 Önizleme)</label>
+                        <input type="file" id="pay-receipt-file" accept="image/*" onchange="previewReceiptFile(event)"
+                            class="w-full text-xs text-slate-600 dark:text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-slate-100 dark:file:bg-slate-800">
+                        <div id="pay-receipt-preview-box" class="hidden mt-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center gap-3">
+                            <img id="pay-receipt-img" src="" alt="Dekont" class="w-14 h-14 rounded-lg object-cover border border-slate-300">
+                            <span id="pay-receipt-filename" class="text-xs font-medium truncate"></span>
+                        </div>
+                    </div>
+                    <div class="flex gap-3 pt-1">
+                        <button type="button" onclick="closeModal('payment-modal')" class="flex-1 py-3 rounded-xl border-2 border-slate-200 dark:border-slate-700 font-bold text-sm">Vazgeç</button>
+                        <button type="submit" class="flex-1 py-3 rounded-xl theme-btn text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> Onaya Gönder
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 2: ÇERÇEVELİ TEŞEKKÜR BELGESİ (SADECE YÖNETİCİ)      -->
+    <!-- ========================================================== -->
+    <div id="certificate-modal" class="fixed inset-0 z-[75] hidden items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl border-2 border-slate-200 text-slate-900">
+            <div id="certificate-print-area" class="border-[8px] border-double border-emerald-700 rounded-2xl p-6 sm:p-10 text-center bg-gradient-to-b from-amber-50/40 via-white to-emerald-50/40">
+                <div class="w-16 h-16 mx-auto rounded-full border-4 border-emerald-700 bg-emerald-50 text-emerald-800 flex items-center justify-center shadow-inner mb-4">
+                    <i data-lucide="award" class="w-8 h-8"></i>
+                </div>
+                <div id="cert-program-title" class="text-xs font-bold uppercase tracking-[0.25em] text-emerald-800 mb-1">Fatura Destek Programı</div>
+                <h2 class="font-serif text-3xl sm:text-4xl font-bold text-slate-900 mb-4 tracking-wide">Teşekkür Belgesi</h2>
+                <div class="w-24 h-0.5 bg-emerald-700/40 mx-auto mb-5"></div>
+                <p class="font-serif italic text-sm sm:text-base text-slate-600 mb-2">Toplumsal dayanışma ve iyilik hareketimize sunduğunuz kıymetli katkı için</p>
+                <div id="cert-donor-name" class="font-serif text-2xl sm:text-3xl font-bold text-emerald-900 my-3 border-b-2 border-emerald-200 pb-2 inline-block px-8">-</div>
+                <p class="font-serif text-sm sm:text-base text-slate-700 max-w-lg mx-auto leading-relaxed mt-3">
+                    <strong id="cert-category">Elektrik</strong> faturası için gerçekleştirdiğiniz
+                    <strong id="cert-amount" class="text-emerald-800">₺0,00</strong> tutarındaki değerli desteğinizden dolayı gönülden teşekkür ederiz.
+                </p>
+                <div class="mt-10 pt-5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 font-serif">
+                    <div>Tarih: <strong id="cert-date" class="text-slate-900">-</strong></div>
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-700/40 bg-emerald-50 text-emerald-900 font-sans font-bold text-[10px] uppercase tracking-wider">
+                        <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Onaylı Dijital Mühür
+                    </div>
+                    <div>Belge No: <strong id="cert-no" class="font-mono text-slate-900">-</strong></div>
+                </div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2 mt-4 no-print">
+                <button onclick="closeModal('certificate-modal')" class="px-5 py-2.5 rounded-xl border-2 border-slate-200 text-slate-700 font-bold text-sm">Kapat</button>
+                <button onclick="printSection('certificate-print-area')" class="px-5 py-2.5 rounded-xl theme-btn text-white font-bold text-sm inline-flex items-center gap-2 shadow-sm">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Yazdır / PDF Kaydet
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 3: YÖNETİCİ GİRİŞİ                                   -->
+    <!-- ========================================================== -->
+    <div id="admin-login-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-slate-900 dark:theme-btn text-emerald-400 dark:text-white flex items-center justify-center">
+                        <i data-lucide="lock" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-extrabold">Yönetici Girişi</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">5 sekmeli yönetim paneli</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('admin-login-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <form onsubmit="handleAdminLogin(event)" class="space-y-4">
+                <div class="space-y-3">
+                    <input type="email" id="admin-email-input" autocomplete="username" placeholder="Yönetici e-posta adresi" required class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:border-emerald-500">
+                    <input type="password" id="admin-pwd-input" autocomplete="current-password" placeholder="Supabase yönetici şifresi" required class="w-full px-4 py-3 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm focus:outline-none focus:border-emerald-500">
+                    <p class="text-xs text-slate-500">Supabase Authentication bölümünde oluşturduğunuz yönetici hesabını kullanın.</p>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl theme-btn text-white font-bold text-sm">Giriş Yap</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================== -->
+    <!-- MODAL 4: 5 SEKMELİ YÖNETİCİ PANELİ                         -->
+    <!-- ========================================================== -->
+    <div id="admin-panel-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-2 sm:p-4 bg-slate-900/80 backdrop-blur-sm no-print">
+        <div class="bg-slate-50 dark:bg-slate-950 rounded-3xl max-w-6xl w-full h-[94vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+            <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-xl theme-btn flex items-center justify-center">
+                        <i data-lucide="sliders-horizontal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-extrabold text-base sm:text-lg leading-tight">Yönetici Paneli</h3>
+                        <p id="admin-mode-text" class="text-[11px] text-emerald-300">Supabase bağlantısı gerekli</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-rose-600 text-xs font-bold">Çıkış</button>
+                    <button onclick="closeModal('admin-panel-modal')" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 flex overflow-x-auto gap-1 shrink-0">
+                <button onclick="switchAdminTab('pending')" data-tab="pending" class="admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="inbox" class="w-4 h-4"></i> Onay Bekleyenler
+                    <span id="tab-pending-count" class="px-1.5 py-0.5 rounded-full text-[11px] bg-rose-100 text-rose-700">0</span>
+                </button>
+                <button onclick="switchAdminTab('invoices')" data-tab="invoices" class="admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="receipt" class="w-4 h-4"></i> Faturalar
+                </button>
+                <button onclick="switchAdminTab('donors')" data-tab="donors" class="admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="heart-handshake" class="w-4 h-4"></i> Yardım Yapanlar
+                </button>
+                <button onclick="switchAdminTab('settings')" data-tab="settings" class="admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="settings" class="w-4 h-4"></i> Ayarlar
+                </button>
+                <button onclick="switchAdminTab('supabase')" data-tab="supabase" class="admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 whitespace-nowrap flex items-center gap-1.5">
+                    <i data-lucide="database" class="w-4 h-4"></i> Supabase
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+                <!-- SEKME 1: ONAY BEKLEYENLER -->
+                <div id="admin-tab-pending" class="admin-tab-content">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 font-extrabold text-sm">Vatandaş Ödeme Bildirimleri (Onay Bekleyen)</div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 uppercase">
+                                        <th class="py-3 px-4">Hayırsever</th>
+                                        <th class="py-3 px-4">Fatura</th>
+                                        <th class="py-3 px-4">Tutar</th>
+                                        <th class="py-3 px-4">Not / Dekont</th>
+                                        <th class="py-3 px-4 text-right">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-pending-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 2: FATURALAR -->
+                <div id="admin-tab-invoices" class="admin-tab-content hidden space-y-6">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 id="adm-inv-form-title" class="font-extrabold flex items-center gap-2"><i data-lucide="plus-circle" class="w-5 h-5 theme-text"></i> Yeni Fatura Ekle</h4>
+                            <button type="button" id="adm-inv-cancel-edit" onclick="resetAdminInvoiceForm()" class="hidden text-xs font-bold text-rose-600">Düzenlemeyi İptal Et</button>
+                        </div>
+                        <form id="admin-invoice-form" onsubmit="adminSaveInvoice(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <input type="hidden" id="adm-inv-edit-id">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Fatura Türü</label>
+                                <select id="adm-cat" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                    <option value="Elektrik">Elektrik</option>
+                                    <option value="Su">Su</option>
+                                    <option value="Doğalgaz">Doğalgaz</option>
+                                    <option value="İnternet">İnternet</option>
+                                    <option value="Kira">Kira</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Mahalle / Bölge</label>
+                                <input type="text" id="adm-district" required placeholder="Örn: Cumhuriyet Mah." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Abone No</label>
+                                <input type="text" id="adm-subno" required placeholder="Örn: 4582914821" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Toplam Tutar (₺)</label>
+                                <input type="number" step="0.01" min="1" id="adm-amount" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Son Ödeme Tarihi</label>
+                                <input type="date" id="adm-due" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div class="flex items-end">
+                                <button type="submit" id="adm-inv-submit-btn" class="w-full py-2.5 rounded-xl theme-btn text-white font-bold text-sm shadow-sm">Faturayı Kaydet</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-extrabold text-sm">Kayıtlı Faturalar</span>
+                            <div class="flex flex-wrap gap-2">
+                                <button onclick="openPdfReport()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg theme-btn text-white text-xs font-bold">
+                                    <i data-lucide="file-text" class="w-3.5 h-3.5"></i> PDF Rapor Al
+                                </button>
+                                <button onclick="exportInvoicesCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
+                                    <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV İndir
+                                </button>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 uppercase">
+                                        <th class="py-3 px-4">Tür / Bölge</th>
+                                        <th class="py-3 px-4">Toplam</th>
+                                        <th class="py-3 px-4">Ödenen</th>
+                                        <th class="py-3 px-4">Kalan</th>
+                                        <th class="py-3 px-4">Durum</th>
+                                        <th class="py-3 px-4 text-right">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-invoices-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 3: YARDIM YAPANLAR -->
+                <div id="admin-tab-donors" class="admin-tab-content hidden space-y-6">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+                        <h4 class="font-extrabold mb-4">Manuel Onaylı Bağış Ekle</h4>
+                        <form id="admin-donor-form" onsubmit="adminAddDonor(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Hayırsever Adı</label>
+                                <input type="text" id="adm-don-name" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Tutar (₺)</label>
+                                <input type="number" step="0.01" min="1" id="adm-don-amount" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Açıklama / Not</label>
+                                <input type="text" id="adm-don-note" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                            </div>
+                            <div class="sm:col-span-2 lg:col-span-4 flex justify-end">
+                                <button type="submit" class="px-6 py-2.5 rounded-xl theme-btn text-white font-bold text-sm">Onaylı Bağış Ekle</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div class="px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                            <span class="font-extrabold text-sm">Onaylı Hayırseverler</span>
+                            <button onclick="exportDonorsCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">
+                                <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV İndir
+                            </button>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-sm">
+                                <thead>
+                                    <tr class="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-500 uppercase">
+                                        <th class="py-3 px-4">Hayırsever</th>
+                                        <th class="py-3 px-4">Tutar</th>
+                                        <th class="py-3 px-4">Tarih</th>
+                                        <th class="py-3 px-4">Not</th>
+                                        <th class="py-3 px-4 text-right">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-donors-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SEKME 4: AYARLAR -->
+                <div id="admin-tab-settings" class="admin-tab-content hidden">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm max-w-3xl">
+                        <h4 class="font-extrabold mb-1">Görünüm, Tema, IBAN ve Güvenlik Ayarları</h4>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mb-5">Kaydettiğinizde tema rengi, logo, başlık, IBAN, QR kod ve tamamlanma yazısı güncellenir.</p>
+                        <form id="admin-settings-form" onsubmit="adminSaveSettings(event)" class="space-y-4">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Site Başlığı</label>
+                                    <input type="text" id="set-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Logo URL (İsteğe Bağlı)</label>
+                                    <input type="url" id="set-logo-url" placeholder="https://.../logo.png" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Alt Başlık (Hero Açıklama)</label>
+                                <textarea id="set-subtitle" rows="3" required class="w-full px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-base leading-relaxed"> </textarea>
+                                    <p class="text-xs text-slate-500 mt-1">Ana sayfada daha büyük ve rahat okunur şekilde gösterilir.</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-2">Kurumsal Tema Rengi</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="button" onclick="selectThemeColor('emerald')" data-tc="emerald" class="theme-chip px-3 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white text-xs font-bold">Zümrüt Yeşili</button>
+                                    <button type="button" onclick="selectThemeColor('ocean')" data-tc="ocean" class="theme-chip px-3 py-2 rounded-xl border-2 border-sky-600 bg-sky-600 text-white text-xs font-bold">Okyanus Mavisi</button>
+                                    <button type="button" onclick="selectThemeColor('indigo')" data-tc="indigo" class="theme-chip px-3 py-2 rounded-xl border-2 border-indigo-600 bg-indigo-600 text-white text-xs font-bold">İndigo</button>
+                                    <button type="button" onclick="selectThemeColor('burgundy')" data-tc="burgundy" class="theme-chip px-3 py-2 rounded-xl border-2 border-rose-700 bg-rose-700 text-white text-xs font-bold">Bordo</button>
+                                    <button type="button" onclick="selectThemeColor('amber')" data-tc="amber" class="theme-chip px-3 py-2 rounded-xl border-2 border-amber-600 bg-amber-600 text-white text-xs font-bold">Kehribar</button>
+                                </div>
+                                <input type="hidden" id="set-theme-color" value="emerald">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Gönülden Bir Söz Alanı</label>
+                                <textarea id="set-campaign-quotes" rows="5" placeholder="Her satıra bir güzel söz yazın." class="w-full px-3.5 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm leading-relaxed"></textarea>
+                                <p class="text-xs text-slate-500 mt-1">Her satıra bir söz yazın. Sözler ana sayfada sırayla gösterilir.</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Footer Başlığı</label>
+                                    <input type="text" id="set-footer-title" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 mb-1">Hesap Sahibi</label>
+                                    <input type="text" id="set-account-holder" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">IBAN Numarası</label>
+                                <input type="text" id="set-iban" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono font-bold">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Footer Açıklama Metni</label>
+                                <textarea id="set-footer-desc" rows="3" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Tamamlanan Fatura Yazısı</label>
+                                <input type="text" id="set-completed-stamp-text" maxlength="40" placeholder="Örn. TAMAMLANDI" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                <p class="mt-1 text-[11px] text-slate-500">Fatura tamamen ödendiğinde kartın üzerinde yatay olarak gösterilir.</p>
+                            </div>
+                            <button type="submit" class="px-6 py-3 rounded-xl theme-btn text-white font-bold text-sm shadow-sm">Ayarları Kaydet ve Yayınla</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- SEKME 5: SUPABASE -->
+                <div id="admin-tab-supabase" class="admin-tab-content hidden space-y-6">
+                    <div class="bg-white dark:bg-slate-900 rounded-2xl border-2 border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h4 class="font-extrabold">Supabase Bulut Veritabanı</h4>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Program yalnızca Supabase veritabanı ile çalışır; çevrimdışı/demo kayıt kullanılmaz.</p>
+                            </div>
+                            <span id="supa-status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 self-start">Bağlantı Gerekli</span>
+                        </div>
+                        <form onsubmit="connectSupabase(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Project URL</label>
+                                <input type="url" id="supa-url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 mb-1">Supabase Publishable / Anon Key</label>
+                                <textarea id="supa-key" rows="2" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-mono"></textarea>
+                            </div>
+                            <div class="flex flex-wrap gap-3">
+                                <button type="submit" class="px-5 py-2.5 rounded-xl theme-btn text-white font-bold text-sm">Kaydet ve Bağlan</button>
+                                <button type="button" onclick="disconnectSupabase()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm">Bağlantıyı Sıfırla</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-2xl p-5 sm:p-6 text-white shadow-sm">
+                        <div class="flex items-center justify-between gap-3 mb-3">
+                            <div>
+                                <h5 class="font-bold text-sm text-emerald-400">PostgreSQL SQL Kurulum Kodu</h5>
+                                <p class="text-xs text-slate-400">Supabase SQL Editor'da tek seferde çalıştırarak tabloları oluşturun.</p>
+                            </div>
+                            <button type="button" onclick="copyElementText('sql-code-block', 'SQL kodu kopyalandı!')" class="shrink-0 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold">SQL Kopyala</button>
+                        </div>
+                        <pre id="sql-code-block" class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-emerald-300 font-mono overflow-x-auto leading-relaxed">-- FATURA DESTEK PROGRAMI - TÜRKÇE SUPABASE KURULUMU
+-- Önce Supabase &gt; Authentication &gt; Users bölümünde yönetici hesabını oluşturun.
+-- YOUR_ADMIN_USER_UUID yerine kullanıcının UID değerini yazın.
+
+create table if not exists public.faturalar (
+  id text primary key,
+  kategori text not null default &#x27;&#x27;,
+  ilce text not null default &#x27;&#x27;,
+  abone_no text not null default &#x27;&#x27;,
+  tutar numeric(12,2) not null default 0,
+  odenen_tutar numeric(12,2) not null default 0,
+  son_odeme_tarihi date,
+  durum text not null default &#x27;Bekliyor&#x27;,
+  kayit_tarihi timestamptz not null default now()
+);
+
+create table if not exists public.bagislar (
+  id text primary key,
+  fatura_id text references public.faturalar(id) on delete set null,
+  bagisci_adi text not null default &#x27;&#x27;,
+  telefon text not null default &#x27;&#x27;,
+  tutar numeric(12,2) not null default 0,
+  dekont_notu text not null default &#x27;&#x27;,
+  dekont_verisi text not null default &#x27;&#x27;,
+  durum text not null default &#x27;Onay Bekliyor&#x27;,
+  kayit_tarihi timestamptz not null default now()
+);
+
+create table if not exists public.ayarlar (
+  id integer primary key,
+  baslik text not null default &#x27;Fatura Destek Programı&#x27;,
+  alt_baslik text not null default &#x27;&#x27;,
+  altbilgi_baslik text not null default &#x27;&#x27;,
+  iban text not null default &#x27;&#x27;,
+  hesap_sahibi text not null default &#x27;&#x27;,
+  altbilgi_aciklama text not null default &#x27;&#x27;,
+  logo_url text not null default &#x27;&#x27;,
+  tema_rengi text not null default &#x27;emerald&#x27;,
+  tamamlandi_metin text not null default &#x27;TAMAMLANDI&#x27;
+);
+insert into public.ayarlar (id) values (1) on conflict (id) do nothing;
+
+create table if not exists public.yoneticiler (
+  kullanici_id uuid primary key references auth.users(id) on delete cascade,
+  olusturma_tarihi timestamptz not null default now()
+);
+
+alter table public.faturalar enable row level security;
+alter table public.bagislar enable row level security;
+alter table public.ayarlar enable row level security;
+alter table public.yoneticiler enable row level security;
+
+-- Eski Türkçe politika adlarını tekrar çalıştırılabilir şekilde temizle.
+drop policy if exists faturalar_herkese_oku on public.faturalar;
+drop policy if exists faturalar_yonetici_tum_islemler on public.faturalar;
+drop policy if exists bagislar_onayli_oku on public.bagislar;
+drop policy if exists bagislar_bildirim_ekle on public.bagislar;
+drop policy if exists bagislar_yonetici_tum_islemler on public.bagislar;
+drop policy if exists ayarlar_herkese_oku on public.ayarlar;
+drop policy if exists ayarlar_yonetici_tum_islemler on public.ayarlar;
+drop policy if exists yoneticiler_kendi_kaydini_oku on public.yoneticiler;
+
+
+create policy yoneticiler_kendi_kaydini_oku on public.yoneticiler
+  for select to authenticated using (kullanici_id = auth.uid());
+
+insert into public.yoneticiler(kullanici_id)
+values (&#x27;YOUR_ADMIN_USER_UUID&#x27;) on conflict (kullanici_id) do nothing;
+
+create policy faturalar_herkese_oku on public.faturalar
+  for select to anon, authenticated using (true);
+create policy faturalar_yonetici_tum_islemler on public.faturalar
+  for all to authenticated
+  using (exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()))
+  with check (exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()));
+
+create policy bagislar_onayli_oku on public.bagislar
+  for select to anon, authenticated
+  using (durum = &#x27;Onaylandı&#x27; or exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()));
+create policy bagislar_bildirim_ekle on public.bagislar
+  for insert to anon, authenticated with check (durum = &#x27;Onay Bekliyor&#x27;);
+create policy bagislar_yonetici_tum_islemler on public.bagislar
+  for all to authenticated
+  using (exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()))
+  with check (exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()));
+
+create policy ayarlar_herkese_oku on public.ayarlar
+  for select to anon, authenticated using (true);
+create policy ayarlar_yonetici_tum_islemler on public.ayarlar
+  for all to authenticated
+  using (exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()))
+  with check (exists (select 1 from public.yoneticiler y where y.kullanici_id = auth.uid()));
+
+-- İzinleri en az yetki prensibiyle sınırla.
+grant select on public.faturalar to anon, authenticated;
+grant insert, update, delete on public.faturalar to authenticated;
+revoke all on public.bagislar from anon;
+grant select (id, fatura_id, bagisci_adi, tutar, dekont_notu, durum, kayit_tarihi) on public.bagislar to anon;
+grant insert (id, fatura_id, bagisci_adi, telefon, tutar, dekont_notu, dekont_verisi, durum, kayit_tarihi) on public.bagislar to anon;
+grant select, insert, update, delete on public.bagislar to authenticated;
+grant select on public.ayarlar to anon, authenticated;
+grant insert, update, delete on public.ayarlar to authenticated;
+grant select on public.yoneticiler to authenticated;
+
+-- Eski ayarlar tablosu kullanılmışsa güvensiz şifre kolonunu kaldır.
+alter table if exists public.settings drop column if exists admin_password;
+</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: YÖNETİCİ PARÇALI ÖDEME EKLE -->
+    <div id="admin-partial-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4 bg-slate-900/75 backdrop-blur-sm no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-slate-200 dark:border-slate-700">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-extrabold">Parçalı Ödeme Ekle</h3>
+                <button onclick="closeModal('admin-partial-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitAdminPartialPayment(event)" class="space-y-4">
+                <input type="hidden" id="adm-part-inv-id">
+                <div id="adm-part-info" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs"></div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Tutar (₺)</label>
+                    <input type="number" step="0.01" min="1" id="adm-part-amount" required class="w-full px-3.5 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Hayırsever Adı</label>
+                    <input type="text" id="adm-part-donor" placeholder="İsimsiz Hayırsever" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-1">Not</label>
+                    <input type="text" id="adm-part-note" placeholder="Yönetici tarafından eklendi" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('admin-partial-modal')" class="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold">İptal</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl theme-btn text-white text-sm font-bold">Onayla ve İşle</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 6: TEKİL FATURA PAYLAŞIM GÖRSELİ (1:1 / 9:16) -->
+    <div id="single-poster-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 sm:p-5 bg-slate-900/80 backdrop-blur-sm no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-3xl w-full max-h-[94vh] flex flex-col shadow-2xl border-2 border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-base sm:text-lg font-extrabold">Tekil Fatura Paylaşım Görseli</h3>
+                <button onclick="closeModal('single-poster-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex gap-2">
+                <button onclick="setSinglePosterFormat('square')" data-spfmt="square" class="sp-fmt-btn px-4 py-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white">Kare (1:1)</button>
+                <button onclick="setSinglePosterFormat('story')" data-spfmt="story" class="sp-fmt-btn px-4 py-2 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">Hikaye / Durum (9:16)</button>
+            </div>
+            <div class="flex-1 overflow-auto p-4 bg-slate-200/70 dark:bg-slate-950 flex justify-center items-start">
+                <canvas id="single-invoice-canvas" class="max-w-full h-auto rounded-2xl shadow-2xl bg-white"></canvas>
+            </div>
+            <div class="px-5 py-4 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+                <button onclick="closeModal('single-poster-modal')" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-sm font-bold">Kapat</button>
+                <button onclick="downloadCanvasPNG('single-invoice-canvas', 'askida-fatura-tekil.png')" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl theme-btn text-white text-sm font-bold"><i data-lucide="download" class="w-4 h-4"></i> PNG İndir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 7: TÜM FATURALAR & KARUSEL (SLAYT) GÖRSEL OLUŞTURUCU -->
+    <div id="poster-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-3 sm:p-5 bg-slate-900/80 backdrop-blur-sm no-print">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-4xl w-full max-h-[94vh] flex flex-col shadow-2xl border-2 border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <div>
+                    <h3 class="text-base sm:text-lg font-extrabold">Tüm Faturalar Paylaşım Görseli & Karusel</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Tek uzun liste, kare, hikaye veya çoklu Instagram/WhatsApp slaytları oluşturun.</p>
+                </div>
+                <button onclick="closeModal('poster-modal')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+
+            <div class="px-5 py-3 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="setPosterFormat('auto')" data-pfmt="auto" class="poster-fmt-btn px-3 py-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white">Tüm Liste (Uzun)</button>
+                    <button onclick="setPosterFormat('square')" data-pfmt="square" class="poster-fmt-btn px-3 py-2 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">Kare (1:1)</button>
+                    <button onclick="setPosterFormat('story')" data-pfmt="story" class="poster-fmt-btn px-3 py-2 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">Hikaye (9:16)</button>
+                    <button onclick="setPosterFormat('carousel')" data-pfmt="carousel" class="poster-fmt-btn px-3 py-2 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900">Karusel (Çoklu Slayt)</button>
+                </div>
+                <label class="flex items-center gap-2 cursor-pointer select-none text-xs font-bold">
+                    <input type="checkbox" id="poster-include-paid" onchange="refreshPosterView()" class="w-4 h-4 rounded text-emerald-600">
+                    <span>Tamamlananları da dahil et</span>
+                </label>
+            </div>
+
+            <!-- Karusel Önizleme Barı -->
+            <div id="carousel-nav-bar" class="hidden px-5 py-2.5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <button onclick="stepCarousel(-1)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">← Önceki</button>
+                    <span id="carousel-slide-label" class="text-xs font-extrabold">Slayt 1 / 1</span>
+                    <button onclick="stepCarousel(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">Sonraki →</button>
+                </div>
+                <button onclick="downloadAllCarouselSlides()" class="px-3.5 py-1.5 rounded-lg bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold">Tüm Slaytları Sırayla İndir</button>
+            </div>
+
+            <div class="flex-1 overflow-auto p-4 sm:p-6 bg-slate-200/70 dark:bg-slate-950 flex justify-center items-start">
+                <canvas id="all-invoices-canvas" class="max-w-full h-auto rounded-2xl shadow-2xl border border-slate-300 dark:border-slate-700 bg-white"></canvas>
+            </div>
+
+            <div class="px-5 py-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-white dark:bg-slate-900">
+                <span id="poster-meta-info" class="text-xs font-semibold text-slate-500">1080px • PNG</span>
+                <div class="flex gap-2">
+                    <button onclick="closeModal('poster-modal')" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-sm font-bold">Kapat</button>
+                    <button onclick="downloadCurrentPoster()" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl theme-btn text-white text-sm font-bold"><i data-lucide="download" class="w-4 h-4"></i> PNG Olarak İndir</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 8: YAZDIRILABİLİR PDF RAPORU -->
+    <div id="pdf-report-modal" class="fixed inset-0 z-[75] hidden items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm">
+        <div class="bg-white rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 text-slate-900 shadow-2xl">
+            <div id="pdf-report-print-area" class="space-y-5">
+                <div class="flex items-start justify-between border-b-2 border-slate-900 pb-4">
+                    <div>
+                        <h2 id="rep-title" class="text-2xl font-extrabold">Fatura Destek Programı</h2>
+                        <p class="text-xs text-slate-600 mt-1">Askıda Fatura Özet ve Detay Raporu</p>
+                    </div>
+                    <div class="text-right text-xs text-slate-600">
+                        <div>Tarih: <strong id="rep-date">-</strong></div>
+                        <div>Hesap Sahibi: <strong id="rep-holder">-</strong></div>
+                    </div>
+                </div>
+                <div id="rep-summary" class="grid grid-cols-4 gap-3 text-center"></div>
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-slate-100 border-y border-slate-300 font-bold uppercase">
+                            <th class="py-2 px-2">Tür</th>
+                            <th class="py-2 px-2">Mahalle / Bölge</th>
+                            <th class="py-2 px-2">Abone No</th>
+                            <th class="py-2 px-2">Son Ödeme</th>
+                            <th class="py-2 px-2 text-right">Toplam</th>
+                            <th class="py-2 px-2 text-right">Ödenen</th>
+                            <th class="py-2 px-2 text-right">Kalan</th>
+                            <th class="py-2 px-2 text-center">Durum</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rep-tbody" class="divide-y divide-slate-200"></tbody>
+                </table>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                    <strong>IBAN:</strong> <span id="rep-iban" class="font-mono font-bold">-</span>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-5 no-print">
+                <button onclick="closeModal('pdf-report-modal')" class="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-bold">Kapat</button>
+                <button onclick="printSection('pdf-report-print-area')" class="px-5 py-2.5 rounded-xl theme-btn text-white text-sm font-bold inline-flex items-center gap-2"><i data-lucide="printer" class="w-4 h-4"></i> Yazdır / PDF Kaydet</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Varsayılan arayüz ayarları (veri içermez; gerçek kayıtlar Supabase'den yüklenir).
+        const DEFAULT_SETTINGS = {
+            id: 1,
+            title: 'Fatura Destek Programı',
+            subtitle: 'İhtiyaç sahibi ailelerin elektrik, su, doğalgaz, internet ve kira faturalarının tamamını veya dilediğiniz tutar kadarını (parçalı olarak) üstlenerek dayanışmaya katılabilirsiniz.',
+            footer_title: 'Askıda Fatura Dayanışma Hesabı',
+            iban: 'TR12 0001 0002 3456 7890 1234 56',
+            account_holder: 'Fatura Destek Dayanışma Derneği',
+            footer_desc: 'Yapacağınız destekler; ihtiyaç sahibi ailelerin elektrik, su, doğalgaz, internet ve kira faturalarının ödenmesinde kullanılır. Bir faturanın tamamını veya bütçeniz doğrultusunda dilediğiniz tutarda bir kısmını üstlenebilirsiniz. Havale/EFT açıklamasına ilgili abone numarasını yazmayı unutmayınız. Her destek, bir ailenin yükünü hafifletir. Teşekkür ederiz.',
+            logo_url: '',
+            theme_color: 'emerald',
+            completed_stamp_text: 'TAMAMLANDI',
+            campaign_quotes: [
+                'Paylaşmak, sadece bir faturayı değil; bir ailenin umudunu da aydınlatır.',
+                'Birlikte olduğumuzda hiçbir yük ağır değildir.',
+                'Küçük bir destek, bir aile için büyük bir umut olabilir.'
+            ]
+        };
+
+        // ============================================================
+        // SUPABASE BAĞLANTI AYARLARI
+        // Bilgilerinizi buraya sonradan ekleyebilirsiniz.
+        // Project URL: Supabase > Project Settings > API
+        // Publishable/Anon Key: Supabase > Project Settings > API Keys
+        // UYARI: service_role / Secret Key değerini buraya yazmayın.
+        // ============================================================
+        const SUPABASE_CONFIG = {
+            url: 'https://nrapavqdsmsgqxzctjao.supabase.co',
+            anonKey: 'sb_publishable_RtIUHA9WG20Gv1InQ0ojvA_oUYFsEsm'
+        };
+
+        const LS_KEYS = { invoices: 'fdp_v6_invoices', donations: 'fdp_v6_donations', settings: 'fdp_v6_settings', supa: 'fdp_v6_supa_cfg', dark: 'fdp_v6_dark_mode' };
+        let state = { invoices: [], donations: [], settings: { ...DEFAULT_SETTINGS }, catFilter: 'Tümü', isAdmin: false, supaClient: null, supaActive: false };
+        let activePayRemaining = 0, activeReceiptBase64 = '';
+        let singlePosterInvId = null, singlePosterFormat = 'square';
+        let currentPosterFormat = 'auto', carouselSlideIdx = 0, carouselTotalSlides = 1;
+        const DONORS_PAGE_SIZE = 10;
+        let donorsCurrentPage = 1;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                document.getElementById('current-year').textContent = new Date().getFullYear();
+                document.getElementById('adm-due').value = new Date().toISOString().split('T')[0];
+
+                if (localStorage.getItem(LS_KEYS.dark) === 'true') {
+                    document.documentElement.classList.add('dark');
+                    const icon = document.getElementById('dark-mode-icon');
+                    if (icon) icon.setAttribute('data-lucide', 'sun');
+                }
+
+                // Önce tarayıcıda daha önce kaydedilmiş ayarları, yoksa
+                // dosyanın üst tarafındaki SUPABASE_CONFIG değerlerini kullan.
+                const savedSupa = localStorage.getItem(LS_KEYS.supa);
+                let supaConfig = { url: SUPABASE_CONFIG.url, key: SUPABASE_CONFIG.anonKey };
+                if (savedSupa) {
+                    try { supaConfig = { ...supaConfig, ...JSON.parse(savedSupa) }; }
+                    catch (configError) { console.warn('Kayıtlı Supabase ayarı okunamadı:', configError); }
+                }
+                const { url, key } = supaConfig;
+                if (url && key && window.supabase) {
+                    document.getElementById('supa-url').value = url;
+                    document.getElementById('supa-key').value = key;
+                    state.supaClient = window.supabase.createClient(url, key);
+                    state.supaActive = true;
+                    const { data: sessionData } = await state.supaClient.auth.getSession();
+                    if (sessionData?.session) await verifyAdminSession();
+                }
+            } catch (e) { console.error('Başlatma uyarısı:', e); }
+
+            await loadAllData();
+            updateConnectionUI();
+            if (window.lucide) lucide.createIcons();
+        });
+
+        function toggleDarkMode() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(LS_KEYS.dark, isDark ? 'true' : 'false');
+            const icon = document.getElementById('dark-mode-icon');
+            if (icon) icon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function updateConnectionUI() {
+            const badge = document.getElementById('connection-badge');
+            const supaBadge = document.getElementById('supa-status-badge');
+            const modeText = document.getElementById('admin-mode-text');
+            if (state.supaActive) {
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700';
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Supabase Bağlı';
+                }
+                if (supaBadge) {
+                    supaBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start';
+                    supaBadge.textContent = 'Bağlı (Canlı)';
+                }
+                if (modeText) modeText.textContent = 'Aktif Mod: Supabase Bulut Veritabanı';
+            } else {
+                if (badge) {
+                    badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700';
+                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>Bağlantı Yok';
+                }
+                if (supaBadge) {
+                    supaBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200 self-start';
+                    supaBadge.textContent = 'Bağlantı Gerekli';
+                }
+                if (modeText) modeText.textContent = 'Supabase bağlantısı gerekli';
+            }
+        }
+
+        const DB_FIELDS = {
+            faturalar: { id:'id', category:'kategori', district:'ilce', subscriber_no:'abone_no', amount:'tutar', paid_amount:'odenen_tutar', due_date:'son_odeme_tarihi', status:'durum', created_at:'kayit_tarihi' },
+            bagislar: { id:'id', invoice_id:'fatura_id', donor_name:'bagisci_adi', phone:'telefon', amount:'tutar', receipt_note:'dekont_notu', receipt_data_url:'dekont_verisi', status:'durum', created_at:'kayit_tarihi' },
+            ayarlar: { id:'id', title:'baslik', subtitle:'alt_baslik', footer_title:'altbilgi_baslik', iban:'iban', account_holder:'hesap_sahibi', footer_desc:'altbilgi_aciklama', logo_url:'logo_url', theme_color:'tema_rengi', completed_stamp_text:'tamamlandi_metin', campaign_quotes:'kampanya_sozleri' }
+        };
+        function dbRowToApp(table, row) {
+            if (!row) return row;
+            const map = DB_FIELDS[table]; const out = {};
+            // selectAliases() veritabanı alanlarını uygulama alanlarına alias ediyor
+            // (ör. baslik -> title). Önce alias'ı, yoksa ham DB kolonunu oku.
+            Object.entries(map).forEach(([appKey, dbKey]) => {
+                if (Object.prototype.hasOwnProperty.call(row, appKey)) out[appKey] = row[appKey];
+                else if (Object.prototype.hasOwnProperty.call(row, dbKey)) out[appKey] = row[dbKey];
+            });
+            return out;
+        }
+        function appRowToDb(table, row) {
+            const map = DB_FIELDS[table]; const out = {};
+            Object.entries(row || {}).forEach(([key, value]) => { if (map[key]) out[map[key]] = value; });
+            return out;
+        }
+        function selectAliases(table, keys) { return keys.map(k => `${k}:${DB_FIELDS[table][k]}`).join(','); }
+
+        async function loadAllData() {
+            if (!state.supaActive || !state.supaClient) {
+                state.invoices = []; state.donations = []; state.settings = { ...DEFAULT_SETTINGS };
+                updateConnectionUI(); renderAll();
+                return;
+            }
+            try {
+                const donationKeys = state.isAdmin ? Object.keys(DB_FIELDS.bagislar) : ['id','invoice_id','donor_name','amount','receipt_note','status','created_at'];
+                const donationsQuery = state.supaClient.from('bagislar').select(selectAliases('bagislar', donationKeys)).order('kayit_tarihi', { ascending: false });
+                const [invR, donR, setR] = await Promise.all([
+                    state.supaClient.from('faturalar').select(selectAliases('faturalar', Object.keys(DB_FIELDS.faturalar))).order('kayit_tarihi', { ascending: false }),
+                    state.isAdmin ? donationsQuery : donationsQuery.eq('durum', 'Onaylandı'),
+                    state.supaClient.from('ayarlar').select(selectAliases('ayarlar', Object.keys(DB_FIELDS.ayarlar))).eq('id', 1).maybeSingle()
+                ]);
+                if (invR.error) throw invR.error;
+                if (donR.error) throw donR.error;
+                if (setR.error) throw setR.error;
+                state.invoices = (invR.data || []).map(r => dbRowToApp('faturalar', r));
+                state.donations = (donR.data || []).map(r => dbRowToApp('bagislar', r));
+                state.settings = setR.data ? { ...DEFAULT_SETTINGS, ...dbRowToApp('ayarlar', setR.data) } : { ...DEFAULT_SETTINGS };
+            } catch (err) {
+                state.invoices = []; state.donations = []; state.settings = { ...DEFAULT_SETTINGS };
+                showToast('Supabase verisi alınamadı: ' + err.message, 'error');
+            }
+            renderAll();
+            startCampaignQuoteRotation();
+        }
+        function saveLocal() { /* Demo/LocalStorage veri kaydı bilinçli olarak kaldırıldı. */ }
+
+        // YARDIMCILAR
+        function money(n) { return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(Number(n) || 0); }
+        function formatDateTR(str) { if (!str) return '-'; const d = new Date(str); return isNaN(d.getTime()) ? str : d.toLocaleDateString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        function daysLeft(dateStr) { const now = new Date(); now.setHours(0, 0, 0, 0); const due = new Date(dateStr); due.setHours(0, 0, 0, 0); return Math.ceil((due - now) / (1000 * 60 * 60 * 24)); }
+        function maskSub(sub) { const s = String(sub || '').trim(); return s.length <= 4 ? '***' + s : '***' + s.slice(-4); }
+        // Her ad/soyad kelimesinin ilk iki harfini gösterir, kalanını yıldızlar.
+        // Örnek: Ahmet Demirel -> Ah*** De*****
+        function maskDonorName(name) {
+            const raw = String(name || '').trim();
+            if (!raw || raw.toLocaleLowerCase('tr-TR') === 'isimsiz hayırsever') return 'İsimsiz Hayırsever';
+            return raw.split(/\s+/).filter(Boolean).map(word => {
+                const chars = Array.from(word);
+                if (chars.length <= 2) return chars.join('');
+                return chars.slice(0, 2).join('') + '*'.repeat(chars.length - 2);
+            }).join(' ');
+        }
+        function getInitials(name) { const p = String(name || 'İ H').trim().split(/\s+/); return p.length >= 2 ? (p[0][0] + p[1][0]).toUpperCase() : p[0].slice(0, 2).toUpperCase(); }
+        function getAvatarColor(name) { const c = ['bg-emerald-600', 'bg-sky-600', 'bg-indigo-600', 'bg-rose-600', 'bg-amber-600', 'bg-teal-600', 'bg-purple-600']; let s = 0; for (let i = 0; i < String(name).length; i++) s += String(name).charCodeAt(i); return c[s % c.length]; }
+        function calcStatus(total, paid) { const t = Number(total) || 0, p = Number(paid) || 0; return (p >= t && t > 0) ? 'Ödendi' : p > 0 ? 'Kısmi Ödendi' : 'Bekliyor'; }
+        function esc(str) { const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
+        function getCategoryTheme(cat) {
+            const map = {
+                'Elektrik': { bar: 'bg-amber-400', border: 'border-amber-300 dark:border-amber-700', badge: 'bg-amber-50 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700', icon: 'zap' },
+                'Su': { bar: 'bg-blue-500', border: 'border-blue-300 dark:border-blue-700', badge: 'bg-blue-50 dark:bg-blue-900/40 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-700', icon: 'droplets' },
+                'Doğalgaz': { bar: 'bg-orange-500', border: 'border-orange-300 dark:border-orange-700', badge: 'bg-orange-50 dark:bg-orange-900/40 text-orange-800 dark:text-orange-300 border-orange-200 dark:border-orange-700', icon: 'flame' },
+                'İnternet': { bar: 'bg-purple-500', border: 'border-purple-300 dark:border-purple-700', badge: 'bg-purple-50 dark:bg-purple-900/40 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700', icon: 'wifi' },
+                'Kira': { bar: 'bg-teal-500', border: 'border-teal-300 dark:border-teal-700', badge: 'bg-teal-50 dark:bg-teal-900/40 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-700', icon: 'home' }
+            };
+            return map[cat] || map['Elektrik'];
+        }
+        function showToast(msg, type = 'success') {
+            const box = document.getElementById('toast-container'); if (!box) return;
+            const el = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-900 border-rose-700' : type === 'info' ? 'bg-slate-900 border-slate-700' : 'bg-emerald-900 border-emerald-700';
+            el.className = `toast-item pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-white text-sm font-semibold flex items-center gap-2.5 ${bg}`;
+            el.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-triangle' : 'check-circle'}" class="w-4 h-4 shrink-0 text-emerald-300"></i><span>${esc(msg)}</span>`;
+            box.appendChild(el); if (window.lucide) lucide.createIcons();
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 250); }, 3200);
+        }
+        function copyElementText(elId, msg) {
+            const node = document.getElementById(elId); if (!node) return;
+            const ta = document.createElement('textarea'); ta.value = node.textContent.trim();
+            ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select();
+            try { document.execCommand('copy'); showToast(msg || 'Kopyalandı!'); } catch (e) { showToast('Kopyalanamadı.', 'error'); }
+            document.body.removeChild(ta);
+        }
+        function openModal(id) { const el = document.getElementById(id); if (!el) return; el.classList.remove('hidden'); el.classList.add('flex'); if (window.lucide) lucide.createIcons(); }
+        function closeModal(id) { const el = document.getElementById(id); if (!el) return; el.classList.add('hidden'); el.classList.remove('flex'); }
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') closeModal('iban-modal');
+        });
+        function printSection(id) {
+            const el = document.getElementById(id); if (!el) return;
+            el.classList.add('print-active');
+            window.print();
+            setTimeout(() => el.classList.remove('print-active'), 500);
+        }
+
+        // PAYLAŞIM & CSV
+        function shareInvoiceWhatsApp(invId) {
+            const inv = state.invoices.find(i => i.id === invId); if (!inv) return;
+            const rem = Math.max(0, Number(inv.amount) - Number(inv.paid_amount));
+            const msg = `${state.settings.title}\n${inv.category} Faturası (${inv.district || ''})\nAbone: ${maskSub(inv.subscriber_no)}\nToplam: ${money(inv.amount)} | Kalan: ${money(rem)}\nSon Ödeme: ${formatDateTR(inv.due_date)}\n\nIBAN: ${state.settings.iban}\nHesap Sahibi: ${state.settings.account_holder}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+        function shareGeneralWhatsApp() {
+            const msg = `${state.settings.footer_title}\n${state.settings.footer_desc}\n\nHesap Sahibi: ${state.settings.account_holder}\nIBAN: ${state.settings.iban}`;
+            window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+        function downloadCSV(filename, rows) {
+            const csv = rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); showToast(`${filename} indirildi.`);
+        }
+        function exportInvoicesCSV() {
+            const rows = [['Kategori', 'Mahalle/Bolge', 'Abone No', 'Toplam', 'Odenen', 'Kalan', 'Son Odeme', 'Durum']];
+            state.invoices.forEach(i => rows.push([i.category, i.district, i.subscriber_no, i.amount, i.paid_amount, Math.max(0, i.amount - i.paid_amount), i.due_date, i.status]));
+            downloadCSV('faturalar.csv', rows);
+        }
+        function exportDonorsCSV() {
+            const rows = [['Hayirsever', 'Tutar', 'Tarih', 'Not']];
+            state.donations.filter(d => d.status === 'Onaylandı').forEach(d => rows.push([d.donor_name, d.amount, formatDateTR(d.created_at), d.receipt_note]));
+            downloadCSV('hayirseverler.csv', rows);
+        }
+
+        // ============================================================
+        // RENDER (HER BÖLÜM AYRI TRY/CATCH İLE KORUNMUŞTUR)
+        // ============================================================
+        function renderAll() {
+            try { renderSettings(); } catch (e) { console.error('renderSettings hatası:', e); }
+            try { renderStats(); } catch (e) { console.error('renderStats hatası:', e); }
+            try { renderPublicInvoices(); } catch (e) { console.error('renderPublicInvoices hatası:', e); }
+            try { renderPublicDonors(); } catch (e) { console.error('renderPublicDonors hatası:', e); }
+            try {
+                const pendCount = state.donations.filter(d => d.status === 'Onay Bekliyor').length;
+                const navDot = document.getElementById('nav-pending-dot');
+                const tabCount = document.getElementById('tab-pending-count');
+                if (tabCount) tabCount.textContent = pendCount;
+                if (navDot) {
+                    if (pendCount > 0) { navDot.textContent = pendCount; navDot.classList.remove('hidden'); }
+                    else navDot.classList.add('hidden');
+                }
+            } catch (e) { console.error('Badge güncelleme hatası:', e); }
+
+            if (state.isAdmin) {
+                try { renderAdminPending(); } catch (e) { console.error('renderAdminPending hatası:', e); }
+                try { renderAdminInvoices(); } catch (e) { console.error('renderAdminInvoices hatası:', e); }
+                try { renderAdminDonors(); } catch (e) { console.error('renderAdminDonors hatası:', e); }
+                try { populateSettingsForm(); } catch (e) { console.error('populateSettingsForm hatası:', e); }
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        let campaignQuoteIndex = 0;
+        let campaignQuoteTimer = null;
+        function getCampaignQuotes() {
+            const raw = state.settings?.campaign_quotes;
+            const list = Array.isArray(raw) ? raw : DEFAULT_SETTINGS.campaign_quotes;
+            const cleaned = list.map(x => String(x || '').trim()).filter(Boolean);
+            return cleaned.length ? cleaned : DEFAULT_SETTINGS.campaign_quotes;
+        }
+        function renderCampaignQuote() {
+            const quotes = getCampaignQuotes();
+            campaignQuoteIndex = campaignQuoteIndex % quotes.length;
+            const textEl = document.getElementById('campaign-quote-text');
+            const dotsEl = document.getElementById('campaign-quote-dots');
+            if (textEl) textEl.textContent = quotes[campaignQuoteIndex];
+            if (dotsEl) dotsEl.innerHTML = quotes.map((_, i) =>
+                `<button type="button" aria-label="Söz ${i + 1}" onclick="showCampaignQuote(${i})" class="w-2.5 h-2.5 rounded-full transition-all ${i === campaignQuoteIndex ? 'bg-emerald-600 scale-110' : 'bg-slate-300 dark:bg-slate-600'}"></button>`
+            ).join('');
+        }
+        function showCampaignQuote(index) {
+            const quotes = getCampaignQuotes();
+            campaignQuoteIndex = (index + quotes.length) % quotes.length;
+            renderCampaignQuote();
+        }
+        function startCampaignQuoteRotation() {
+            if (campaignQuoteTimer) clearInterval(campaignQuoteTimer);
+            campaignQuoteTimer = setInterval(() => {
+                const quotes = getCampaignQuotes();
+                if (quotes.length > 1) showCampaignQuote(campaignQuoteIndex + 1);
+            }, 6500);
+        }
+
+        function renderSettings() {
+            const s = state.settings;
+            document.documentElement.setAttribute('data-theme', s.theme_color || 'emerald');
+            const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            setTxt('nav-site-title', s.title);
+            setTxt('hero-title', s.title);
+            setTxt('hero-subtitle', s.subtitle || DEFAULT_SETTINGS.subtitle);
+            renderCampaignQuote();
+            setTxt('footer-title', s.footer_title || s.title);
+            setTxt('footer-copy-title', s.title);
+            setTxt('footer-account-holder', s.account_holder);
+            setTxt('footer-iban-text', s.iban);
+            setTxt('footer-desc', s.footer_desc);
+            setTxt('modal-account-holder', s.account_holder);
+            setTxt('modal-iban-text', s.iban);
+            setTxt('modal-footer-desc', s.footer_desc || DEFAULT_SETTINGS.footer_desc);
+
+            const logoBox = document.getElementById('header-logo-container');
+            if (logoBox) {
+                logoBox.innerHTML = s.logo_url
+                    ? `<img src="${esc(s.logo_url)}" alt="Logo" class="w-full h-full object-cover" onerror="this.parentElement.innerHTML='<i data-lucide=\\'hand-heart\\' class=\\'w-5 h-5\\'></i>'; if(window.lucide) lucide.createIcons();">`
+                    : `<i data-lucide="hand-heart" class="w-5 h-5"></i>`;
+            }
+
+            const qrContainer = document.getElementById('footer-qrcode');
+            if (qrContainer) {
+                qrContainer.innerHTML = '';
+                if (window.QRCode && s.iban) {
+                    new QRCode(qrContainer, { text: s.iban, width: 120, height: 120, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                }
+            }
+            const modalQr = document.getElementById('modal-qrcode');
+            if (modalQr) {
+                modalQr.innerHTML = '';
+                if (window.QRCode && s.iban) {
+                    new QRCode(modalQr, { text: s.iban, width: 130, height: 130, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                } else if (!s.iban) {
+                    modalQr.textContent = 'IBAN bilgisi henüz girilmedi.';
+                }
+            }
+        }
+
+        function renderStats() {
+            const pendingInv = state.invoices.filter(i => (Number(i.amount) - Number(i.paid_amount)) > 0).length;
+            const totalAll = state.invoices.reduce((a, i) => a + Number(i.amount || 0), 0);
+            const totalPaid = state.invoices.reduce((a, i) => a + Math.min(Number(i.amount || 0), Number(i.paid_amount || 0)), 0);
+            const totalRem = Math.max(0, totalAll - totalPaid);
+            const pct = totalAll > 0 ? Math.round((totalPaid / totalAll) * 100) : 0;
+            const donorCount = state.donations.filter(d => d.status === 'Onaylandı').length;
+
+            document.getElementById('stat-pending-invoices').textContent = `${pendingInv} destek bekleyen kayıt`;
+            document.getElementById('stat-total-all').textContent = money(totalAll);
+            document.getElementById('stat-total-paid').textContent = money(totalPaid);
+            document.getElementById('stat-total-remaining').textContent = money(totalRem);
+            document.getElementById('stat-donor-count').textContent = donorCount;
+            document.getElementById('stat-global-pct').textContent = `%${pct}`;
+            document.getElementById('stat-global-bar').style.width = `${pct}%`;
+        }
+
+        function setCategoryFilter(cat) {
+            state.catFilter = cat;
+            document.querySelectorAll('.cat-pill').forEach(b => {
+                b.className = b.dataset.cat === cat
+                    ? 'cat-pill px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-900 dark:bg-white text-white dark:text-slate-900 transition-all'
+                    : 'cat-pill px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition-all';
+            });
+            renderPublicInvoices();
+        }
+
+        function renderPublicInvoices() {
+            const grid = document.getElementById('invoices-grid'); if (!grid) return;
+            // Arama ve filtreler kaldırıldı; tüm faturalar birlikte gösterilir.
+            const sort = 'urgent';
+            let list = [...state.invoices];
+            if (sort === 'due_asc') list.sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+            else if (sort === 'rem_desc') list.sort((a, b) => (b.amount - b.paid_amount) - (a.amount - a.paid_amount));
+            else list.sort((a, b) => {
+                const aDone = a.paid_amount >= a.amount ? 1 : 0, bDone = b.paid_amount >= b.amount ? 1 : 0;
+                return aDone !== bDone ? aDone - bDone : new Date(a.due_date) - new Date(b.due_date);
+            });
+            if (!list.length) {
+                grid.innerHTML = `<div class="col-span-full bg-white dark:bg-slate-900 rounded-2xl border-2 border-dashed border-slate-300 dark:border-slate-700 p-10 text-center text-slate-500">Henüz gösterilecek fatura bulunmuyor.</div>`;
+                return;
+            }
+
+            grid.innerHTML = list.map(inv => {
+                const total = Number(inv.amount) || 0, paid = Math.min(total, Number(inv.paid_amount) || 0), rem = Math.max(0, total - paid);
+                const pct = total > 0 ? Math.round((paid / total) * 100) : 0, isDone = rem <= 0;
+                const theme = getCategoryTheme(inv.category), dLeft = daysLeft(inv.due_date), isUrgent = !isDone && dLeft <= 3;
+                return `
+                <article class="relative invoice-card ${isDone ? 'invoice-card-completed' : ''} bg-white dark:bg-slate-900 rounded-2xl border-2 ${isDone ? 'border-emerald-300 dark:border-emerald-800' : theme.border} shadow-md overflow-hidden flex flex-col justify-between">
+                    ${isDone ? `<div class="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"><span class="completed-stamp px-5 py-1.5 rounded-xl font-extrabold text-base sm:text-xl shadow-md">${esc(state.settings.completed_stamp_text || DEFAULT_SETTINGS.completed_stamp_text)}</span></div>` : ''}
+                    <div>
+                        <div class="h-2 w-full ${isDone ? 'bg-emerald-300 dark:bg-emerald-800' : theme.bar}"></div>
+                        <div class="p-5 ${isDone ? 'completed-card-content' : ''}">
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${theme.badge}"><i data-lucide="${theme.icon}" class="w-3.5 h-3.5"></i> ${esc(inv.category)}</span>
+                                ${isUrgent ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white animate-pulse">ACİL • ${dLeft < 0 ? 'Gecikti' : dLeft + ' gün'}</span>` : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">${esc(inv.status)}</span>`}
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400 mb-4">
+                                <div><i data-lucide="map-pin" class="w-3 h-3 inline mr-1"></i><strong class="text-slate-800 dark:text-slate-200">${esc(inv.district || 'Merkez')}</strong></div>
+                                <div class="text-right"><span class="subscriber-number-highlight"><span class="subscriber-label">ABONE NO</span><strong class="subscriber-value font-mono">${esc(inv.subscriber_no || '-')}</strong></span></div>
+                                <div class="col-span-2">Son Ödeme: <strong class="text-slate-800 dark:text-slate-200">${formatDateTR(inv.due_date)}</strong></div>
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center mb-3">
+                                <div class="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-xl p-2"><div class="text-[10px] font-bold text-indigo-700 dark:text-indigo-300 uppercase">Toplam</div><div class="text-xs sm:text-sm font-extrabold text-indigo-800 dark:text-indigo-200 mt-0.5">${money(total)}</div></div>
+                                <div class="bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-xl p-2"><div class="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 uppercase">Ödenen</div><div class="text-xs sm:text-sm font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">${money(paid)}</div></div>
+                                <div class="bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-xl p-2"><div class="text-[10px] font-bold text-rose-700 dark:text-rose-400 uppercase">Kalan</div><div class="text-xs sm:text-sm font-extrabold text-rose-600 dark:text-rose-400 mt-0.5">${money(rem)}</div></div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center justify-between text-[11px] font-bold"><span class="text-slate-500 dark:text-slate-400">Tamamlanma</span><span class="${isDone ? 'text-emerald-600' : ''}">%${pct}</span></div>
+                                <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700"><div class="progress-fill h-full ${isDone ? 'bg-emerald-500' : pct > 0 ? 'bg-amber-500' : 'bg-slate-300'}" style="width: ${pct}%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="px-5 pb-5 flex gap-2 relative z-30">
+                        ${isDone ? `<button disabled class="flex-1 py-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/30 border-2 border-emerald-200 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 font-bold text-sm flex items-center justify-center gap-1.5"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Tamamlandı</button>` : `<button onclick="openPaymentModal('${inv.id}')" class="flex-1 py-2.5 rounded-xl theme-btn text-white font-bold text-sm shadow-sm flex items-center justify-center gap-1.5 active:scale-95"><i data-lucide="hand-heart" class="w-4 h-4"></i> Destek Ol / Bildir</button>`}
+                        <button onclick="openSinglePosterModal('${inv.id}')" title="Görsel İndir" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-900/40 border border-slate-200 dark:border-slate-700"><i data-lucide="image-down" class="w-4 h-4"></i></button>
+                        <button onclick="shareInvoiceWhatsApp('${inv.id}')" title="WhatsApp Paylaş" class="px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 dark:hover:bg-emerald-900/40 border border-slate-200 dark:border-slate-700"><i data-lucide="share-2" class="w-4 h-4"></i></button>
+                    </div>
+                </article>`;
+            }).join('');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderPublicDonors() {
+            const listEl = document.getElementById('donors-list');
+            const paginationEl = document.getElementById('donors-pagination');
+            if (!listEl) return;
+
+            // Yalnızca onaylanmış destekleri göster; en yeni destek en üstte.
+            const approved = state.donations
+                .filter(d => d.status === 'Onaylandı')
+                .sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+            const total = approved.length;
+            const totalPages = Math.max(1, Math.ceil(total / DONORS_PAGE_SIZE));
+            donorsCurrentPage = Math.min(Math.max(1, donorsCurrentPage), totalPages);
+
+            if (!total) {
+                listEl.innerHTML = `<div class="p-8 text-center text-slate-500 dark:text-slate-400">Henüz onaylı destek bulunmuyor.</div>`;
+                if (paginationEl) paginationEl.innerHTML = '';
+                return;
+            }
+
+            const startIndex = (donorsCurrentPage - 1) * DONORS_PAGE_SIZE;
+            const pageDonors = approved.slice(startIndex, startIndex + DONORS_PAGE_SIZE);
+            listEl.innerHTML = pageDonors.map(d => {
+                const inv = state.invoices.find(i => i.id === d.invoice_id);
+                const supportLabel = inv ? `${inv.category || 'Fatura'} Faturası${inv.district ? ' • ' + inv.district : ''}` : 'Genel Bağış';
+                const maskedName = maskDonorName(d.donor_name);
+                const anonymous = maskedName === 'İsimsiz Hayırsever';
+                return `
+                <div class="px-4 sm:px-6 py-4 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-10 h-10 rounded-xl ${getAvatarColor(d.donor_name)} text-white font-extrabold text-xs flex items-center justify-center shrink-0">${anonymous ? '❤' : esc(getInitials(d.donor_name))}</div>
+                        <div class="min-w-0">
+                            <div class="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base truncate">${esc(maskedName)}</div>
+                            <div class="mt-1 flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                                    <i data-lucide="hand-heart" class="w-3 h-3"></i>${esc(supportLabel)}
+                                </span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">${formatDateTR(d.created_at)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="font-extrabold text-emerald-700 dark:text-emerald-400 text-sm sm:text-base whitespace-nowrap">${money(d.amount)}</div>
+                </div>`;
+            }).join('');
+
+            // Sayfalama, IBAN ve karekodun bulunduğu footer bölümünü hareket ettirmez.
+            if (paginationEl) {
+                const first = startIndex + 1;
+                const last = Math.min(startIndex + DONORS_PAGE_SIZE, total);
+                const fromPage = Math.max(1, Math.min(donorsCurrentPage - 2, totalPages - 4));
+                const toPage = Math.min(totalPages, fromPage + 4);
+                let pageButtons = '';
+                for (let page = fromPage; page <= toPage; page++) {
+                    pageButtons += `<button type="button" onclick="goToDonorsPage(${page})" ${page === donorsCurrentPage ? 'aria-current="page"' : ''} class="min-w-9 h-9 px-2 rounded-lg text-sm font-bold transition-colors ${page === donorsCurrentPage ? 'theme-btn text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'}">${page}</button>`;
+                }
+                paginationEl.innerHTML = `
+                    <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">${first}–${last} / ${total} destek</div>
+                    <div class="flex items-center justify-center gap-1.5">
+                        <button type="button" onclick="goToDonorsPage(${donorsCurrentPage - 1})" ${donorsCurrentPage === 1 ? 'disabled' : ''} aria-label="Önceki sayfa" class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800">‹</button>
+                        ${pageButtons}
+                        <button type="button" onclick="goToDonorsPage(${donorsCurrentPage + 1})" ${donorsCurrentPage === totalPages ? 'disabled' : ''} aria-label="Sonraki sayfa" class="h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-sm font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-100 dark:hover:bg-slate-800">›</button>
+                    </div>`;
+            }
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function goToDonorsPage(page) {
+            const approvedCount = state.donations.filter(d => d.status === 'Onaylandı').length;
+            const totalPages = Math.max(1, Math.ceil(approvedCount / DONORS_PAGE_SIZE));
+            const nextPage = Math.min(Math.max(1, Number(page) || 1), totalPages);
+            if (nextPage === donorsCurrentPage) return;
+            donorsCurrentPage = nextPage;
+            renderPublicDonors();
+            const section = document.getElementById('donors-section');
+            if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function openCertificate(donId) {
+            const d = state.donations.find(x => x.id === donId); if (!d) return;
+            const inv = state.invoices.find(i => i.id === d.invoice_id);
+            document.getElementById('cert-program-title').textContent = state.settings.title;
+            document.getElementById('cert-donor-name').textContent = d.donor_name;
+            document.getElementById('cert-category').textContent = inv ? `${inv.category} (${maskSub(inv.subscriber_no)})` : 'Genel Dayanışma';
+            document.getElementById('cert-amount').textContent = money(d.amount);
+            document.getElementById('cert-date').textContent = formatDateTR(d.created_at);
+            document.getElementById('cert-no').textContent = d.id.toUpperCase();
+            openModal('certificate-modal');
+        }
+
+        // PARÇALI ÖDEME BİLDİRİMİ
+        function openPaymentModal(invId) {
+            const inv = state.invoices.find(i => i.id === invId); if (!inv) return;
+            const total = Number(inv.amount) || 0, paid = Number(inv.paid_amount) || 0;
+            activePayRemaining = Math.max(0, total - paid); activeReceiptBase64 = '';
+            document.getElementById('pay-invoice-id').value = inv.id;
+            document.getElementById('pay-modal-category').textContent = `${inv.category} • ${inv.district || ''}`;
+            document.getElementById('pay-modal-subno').textContent = 'ABONE NO: ' + (String(inv.subscriber_no || '').trim() || '-');
+            document.getElementById('pay-modal-total').textContent = money(total);
+            document.getElementById('pay-modal-paid').textContent = money(paid);
+            document.getElementById('pay-modal-remaining').textContent = money(activePayRemaining);
+            document.getElementById('payment-form').reset();
+            document.getElementById('pay-donor-name').disabled = false;
+            document.getElementById('pay-receipt-preview-box').classList.add('hidden');
+            const amt = document.getElementById('pay-amount'); amt.max = activePayRemaining; amt.value = activePayRemaining.toFixed(2);
+            openModal('payment-modal');
+        }
+        function setQuickAmount(ratio) { document.getElementById('pay-amount').value = Math.min(activePayRemaining, Math.round(activePayRemaining * ratio * 100) / 100).toFixed(2); }
+        function toggleAnonDonor() { const chk = document.getElementById('pay-anonymous').checked, inp = document.getElementById('pay-donor-name'); inp.disabled = chk; inp.value = chk ? 'İsimsiz Hayırsever' : ''; }
+        function previewReceiptFile(e) {
+            const file = e.target.files[0], box = document.getElementById('pay-receipt-preview-box');
+            if (!file) { box.classList.add('hidden'); activeReceiptBase64 = ''; return; }
+            document.getElementById('pay-receipt-filename').textContent = file.name;
+            const r = new FileReader(); r.onload = ev => { activeReceiptBase64 = ev.target.result; document.getElementById('pay-receipt-img').src = activeReceiptBase64; box.classList.remove('hidden'); }; r.readAsDataURL(file);
+        }
+        async function submitPublicPayment(e) {
+            e.preventDefault();
+            if (!state.supaActive || !state.supaClient) return showToast('Destek bildirimi göndermek için Supabase bağlantısı gerekli.', 'error');
+            const amt = parseFloat(document.getElementById('pay-amount').value);
+            if (isNaN(amt) || amt <= 0) return showToast('Geçerli bir tutar girin.', 'error');
+            const isAnon = document.getElementById('pay-anonymous').checked;
+            const donation = {
+                id: 'don-' + Date.now(), invoice_id: document.getElementById('pay-invoice-id').value,
+                donor_name: isAnon ? 'İsimsiz Hayırsever' : (document.getElementById('pay-donor-name').value.trim() || 'İsimsiz Hayırsever'),
+                phone: '', amount: amt,
+                receipt_note: document.getElementById('pay-note').value.trim(), receipt_data_url: activeReceiptBase64,
+                status: 'Onay Bekliyor', created_at: new Date().toISOString()
+            };
+            try {
+                if (state.supaActive && state.supaClient) { const { error } = await state.supaClient.from('bagislar').insert([appRowToDb('bagislar', donation)]); if (error) throw error; }
+                state.donations.unshift(donation); if (!state.supaActive) saveLocal();
+                closeModal('payment-modal'); renderAll(); showToast('Ödeme bildiriminiz alındı! Onay sonrası kartta güncellenecektir.', 'info');
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+
+        // YÖNETİCİ PANELİ
+        function openAdminGate() {
+            if (!state.supaActive || !state.supaClient) return showToast('Önce HTML içindeki Supabase URL ve Publishable Key bilgilerini girin.', 'error');
+            if (state.isAdmin) { renderAll(); openModal('admin-panel-modal'); }
+            else { document.getElementById('admin-email-input').value = ''; document.getElementById('admin-pwd-input').value = ''; openModal('admin-login-modal'); }
+        }
+        async function verifyAdminSession() {
+            if (!state.supaClient) return false;
+            const { data: userData, error: userError } = await state.supaClient.auth.getUser();
+            if (userError || !userData?.user) { state.isAdmin = false; return false; }
+            const { data, error } = await state.supaClient.from('yoneticiler').select('kullanici_id').eq('kullanici_id', userData.user.id).maybeSingle();
+            state.isAdmin = !error && !!data;
+            return state.isAdmin;
+        }
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            if (!state.supaClient) return showToast('Supabase bağlantısı yok.', 'error');
+            const email = document.getElementById('admin-email-input').value.trim();
+            const password = document.getElementById('admin-pwd-input').value;
+            try {
+                const { error } = await state.supaClient.auth.signInWithPassword({ email, password });
+                if (error) throw error;
+                if (!(await verifyAdminSession())) { await state.supaClient.auth.signOut(); throw new Error('Bu kullanıcı yönetici olarak yetkilendirilmemiş.'); }
+                closeModal('admin-login-modal'); await loadAllData(); renderAll(); openModal('admin-panel-modal'); showToast('Yönetici girişi başarılı.');
+            } catch (err) { showToast('Giriş başarısız: ' + err.message, 'error'); }
+        }
+        async function logoutAdmin() {
+            if (state.supaClient) await state.supaClient.auth.signOut();
+            state.isAdmin = false; closeModal('admin-panel-modal'); await loadAllData(); showToast('Güvenli çıkış yapıldı.', 'info');
+        }
+        function switchAdminTab(tab) {
+            document.querySelectorAll('.admin-tab').forEach(b => {
+                b.className = b.dataset.tab === tab ? 'admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-emerald-600 text-emerald-700 dark:text-emerald-400 whitespace-nowrap flex items-center gap-1.5' : 'admin-tab px-3.5 py-3.5 text-sm font-bold border-b-2 border-transparent text-slate-500 whitespace-nowrap flex items-center gap-1.5';
+            });
+            document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(`admin-tab-${tab}`).classList.remove('hidden');
+        }
+        function renderAdminPending() {
+            const tbody = document.getElementById('admin-pending-tbody'), pendings = state.donations.filter(d => d.status === 'Onay Bekliyor');
+            if (!pendings.length) { tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-500">Onay bekleyen ödeme bildirimi yok.</td></tr>`; return; }
+            tbody.innerHTML = pendings.map(d => {
+                const inv = state.invoices.find(i => i.id === d.invoice_id);
+                return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="py-3 px-4"><div class="font-bold">${esc(d.donor_name)}</div></td>
+                    <td class="py-3 px-4 text-xs"><strong>${inv ? esc(inv.category) : 'Genel'}</strong><br><span class="font-mono text-slate-500">${inv ? esc(inv.subscriber_no) : '-'}</span></td>
+                    <td class="py-3 px-4 font-extrabold text-emerald-700 dark:text-emerald-400">${money(d.amount)}</td>
+                    <td class="py-3 px-4 text-xs">${esc(d.receipt_note || '-')} ${d.receipt_data_url ? `<img src="${d.receipt_data_url}" class="w-10 h-10 mt-1 rounded-lg object-cover border">` : ''}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        <button onclick="approveDonation('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold">Onayla</button>
+                        <button onclick="rejectDonation('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Reddet</button>
+                    </td></tr>`;
+            }).join('');
+        }
+        async function approveDonation(donId) {
+            const d = state.donations.find(x => x.id === donId); if (!d) return;
+            const inv = state.invoices.find(i => i.id === d.invoice_id);
+            try {
+                if (inv) {
+                    const newPaid = Math.min(Number(inv.amount), Number(inv.paid_amount) + Number(d.amount)), newStatus = calcStatus(inv.amount, newPaid);
+                    if (state.supaActive && state.supaClient) await state.supaClient.from('faturalar').update({ odenen_tutar: newPaid, durum: newStatus }).eq('id', inv.id);
+                    inv.paid_amount = newPaid; inv.status = newStatus;
+                }
+                if (state.supaActive && state.supaClient) await state.supaClient.from('bagislar').update({ durum: 'Onaylandı' }).eq('id', donId);
+                d.status = 'Onaylandı'; if (!state.supaActive) saveLocal(); renderAll(); showToast('Ödeme onaylandı!');
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+        async function rejectDonation(donId) {
+            try {
+                if (state.supaActive && state.supaClient) await state.supaClient.from('bagislar').delete().eq('id', donId);
+                state.donations = state.donations.filter(x => x.id !== donId); if (!state.supaActive) saveLocal(); renderAll(); showToast('Kayıt silindi.', 'info');
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+        function renderAdminInvoices() {
+            const tbody = document.getElementById('admin-invoices-tbody');
+            tbody.innerHTML = state.invoices.map(inv => {
+                const rem = Math.max(0, Number(inv.amount) - Number(inv.paid_amount));
+                return `<tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="py-3 px-4"><div class="font-bold">${esc(inv.category)}</div><div class="text-xs text-slate-500">${esc(inv.district)} • ${esc(inv.subscriber_no)}</div></td>
+                    <td class="py-3 px-4 font-bold">${money(inv.amount)}</td>
+                    <td class="py-3 px-4 font-bold text-emerald-700">${money(inv.paid_amount)}</td>
+                    <td class="py-3 px-4 font-bold text-rose-600">${money(rem)}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800">${esc(inv.status)}</span></td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        <button onclick="editAdminInvoice('${inv.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-bold">Düzenle</button>
+                        ${rem > 0 ? `<button onclick="openAdminPartial('${inv.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold">Ödeme Ekle</button>` : ''}
+                        <button onclick="adminDeleteInvoice('${inv.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold">Sil</button>
+                    </td></tr>`;
+            }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-500">Fatura yok.</td></tr>`;
+        }
+        function editAdminInvoice(id) {
+            const inv = state.invoices.find(i => i.id === id); if (!inv) return;
+            document.getElementById('adm-inv-edit-id').value = id;
+            document.getElementById('adm-cat').value = inv.category;
+            document.getElementById('adm-district').value = inv.district;
+            document.getElementById('adm-subno').value = inv.subscriber_no;
+            document.getElementById('adm-amount').value = inv.amount;
+            document.getElementById('adm-due').value = inv.due_date;
+            document.getElementById('adm-inv-form-title').textContent = 'Faturayı Düzenle';
+            document.getElementById('adm-inv-submit-btn').textContent = 'Değişiklikleri Kaydet';
+            document.getElementById('adm-inv-cancel-edit').classList.remove('hidden');
+        }
+        function resetAdminInvoiceForm() {
+            document.getElementById('admin-invoice-form').reset();
+            document.getElementById('adm-inv-edit-id').value = '';
+            document.getElementById('adm-due').value = new Date().toISOString().split('T')[0];
+            document.getElementById('adm-inv-form-title').textContent = 'Yeni Fatura Ekle';
+            document.getElementById('adm-inv-submit-btn').textContent = 'Faturayı Kaydet';
+            document.getElementById('adm-inv-cancel-edit').classList.add('hidden');
+        }
+        async function adminSaveInvoice(e) {
+            e.preventDefault();
+            const editId = document.getElementById('adm-inv-edit-id').value;
+            const payload = {
+                category: document.getElementById('adm-cat').value,
+                district: document.getElementById('adm-district').value.trim(),
+                subscriber_no: document.getElementById('adm-subno').value.trim(),
+                amount: parseFloat(document.getElementById('adm-amount').value),
+                due_date: document.getElementById('adm-due').value
+            };
+            try {
+                if (editId) {
+                    const inv = state.invoices.find(i => i.id === editId);
+                    const newStatus = calcStatus(payload.amount, inv.paid_amount);
+                    if (state.supaActive && state.supaClient) await state.supaClient.from('faturalar').update(appRowToDb('faturalar', { ...payload, status: newStatus })).eq('id', editId);
+                    Object.assign(inv, payload, { status: newStatus });
+                    showToast('Fatura güncellendi.');
+                } else {
+                    const inv = { id: 'inv-' + Date.now(), ...payload, paid_amount: 0, status: 'Bekliyor', created_at: new Date().toISOString() };
+                    if (state.supaActive && state.supaClient) await state.supaClient.from('faturalar').insert([appRowToDb('faturalar', inv)]);
+                    state.invoices.unshift(inv);
+                    showToast('Fatura eklendi.');
+                }
+                if (!state.supaActive) saveLocal(); resetAdminInvoiceForm(); renderAll();
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+        function openAdminPartial(id) {
+            const inv = state.invoices.find(i => i.id === id); if (!inv) return;
+            const rem = Math.max(0, Number(inv.amount) - Number(inv.paid_amount));
+            document.getElementById('adm-part-inv-id').value = id;
+            document.getElementById('adm-part-info').textContent = `${inv.category} (${inv.subscriber_no}) — Kalan: ${money(rem)}`;
+            document.getElementById('adm-part-amount').value = rem.toFixed(2);
+            document.getElementById('adm-part-amount').max = rem;
+            openModal('admin-partial-modal');
+        }
+        async function submitAdminPartialPayment(e) {
+            e.preventDefault();
+            const id = document.getElementById('adm-part-inv-id').value, inv = state.invoices.find(i => i.id === id); if (!inv) return;
+            const amt = parseFloat(document.getElementById('adm-part-amount').value);
+            const newPaid = Math.min(Number(inv.amount), Number(inv.paid_amount) + amt), newStatus = calcStatus(inv.amount, newPaid);
+            const d = { id: 'don-' + Date.now(), invoice_id: id, donor_name: document.getElementById('adm-part-donor').value.trim() || 'İsimsiz Hayırsever', phone: '', amount: amt, receipt_note: document.getElementById('adm-part-note').value.trim() || 'Yönetici tarafından eklendi.', receipt_data_url: '', status: 'Onaylandı', created_at: new Date().toISOString() };
+            try {
+                if (state.supaActive && state.supaClient) { await state.supaClient.from('faturalar').update({ odenen_tutar: newPaid, durum: newStatus }).eq('id', id); await state.supaClient.from('bagislar').insert([appRowToDb('bagislar', d)]); }
+                inv.paid_amount = newPaid; inv.status = newStatus; state.donations.unshift(d);
+                if (!state.supaActive) saveLocal(); closeModal('admin-partial-modal'); renderAll(); showToast('Parçalı ödeme işlendi.');
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+        async function adminDeleteInvoice(id) {
+            try {
+                if (state.supaActive && state.supaClient) await state.supaClient.from('faturalar').delete().eq('id', id);
+                state.invoices = state.invoices.filter(i => i.id !== id); if (!state.supaActive) saveLocal(); renderAll(); showToast('Fatura silindi.', 'info');
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+        function renderAdminDonors() {
+            const list = state.donations.filter(d => d.status === 'Onaylandı');
+            document.getElementById('admin-donors-tbody').innerHTML = list.map(d => `
+                <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <td class="py-3 px-4 font-bold">${esc(d.donor_name)}</td>
+                    <td class="py-3 px-4 font-bold text-emerald-700 dark:text-emerald-400">${money(d.amount)}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${formatDateTR(d.created_at)}</td>
+                    <td class="py-3 px-4 text-xs">${esc(d.receipt_note || '-')}</td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+                        <button onclick="openCertificate('${d.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-xs font-bold">
+                            <i data-lucide="award" class="w-3.5 h-3.5"></i> Teşekkür Belgesi
+                        </button>
+                        <button onclick="rejectDonation('${d.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 text-xs font-bold">Sil</button>
+                    </td>
+                </tr>`).join('') || `<tr><td colspan="5" class="py-6 text-center text-slate-500">Kayıt yok.</td></tr>`;
+            if (window.lucide) lucide.createIcons();
+        }
+        async function adminAddDonor(e) {
+            e.preventDefault();
+            const d = { id: 'don-' + Date.now(), invoice_id: null, donor_name: document.getElementById('adm-don-name').value.trim(), phone: '', amount: parseFloat(document.getElementById('adm-don-amount').value), receipt_note: document.getElementById('adm-don-note').value.trim(), receipt_data_url: '', status: 'Onaylandı', created_at: new Date().toISOString() };
+            try {
+                if (state.supaActive && state.supaClient) await state.supaClient.from('bagislar').insert([appRowToDb('bagislar', d)]);
+                state.donations.unshift(d); if (!state.supaActive) saveLocal(); document.getElementById('admin-donor-form').reset(); renderAll(); showToast('Onaylı bağış eklendi.');
+            } catch (err) { showToast('Hata: ' + err.message, 'error'); }
+        }
+        function selectThemeColor(tc) {
+            document.getElementById('set-theme-color').value = tc;
+            document.querySelectorAll('.theme-chip').forEach(b => { b.classList.toggle('ring-4', b.dataset.tc === tc); b.classList.toggle('ring-offset-2', b.dataset.tc === tc); });
+        }
+        function populateSettingsForm() {
+            const s = state.settings;
+            document.getElementById('set-title').value = s.title || '';
+            document.getElementById('set-subtitle').value = s.subtitle || '';
+            document.getElementById('set-campaign-quotes').value = getCampaignQuotes().join('\n');
+            document.getElementById('set-logo-url').value = s.logo_url || '';
+            document.getElementById('set-footer-title').value = s.footer_title || '';
+            document.getElementById('set-account-holder').value = s.account_holder || '';
+            document.getElementById('set-iban').value = s.iban || '';
+            document.getElementById('set-footer-desc').value = s.footer_desc || '';
+            document.getElementById('set-completed-stamp-text').value = s.completed_stamp_text || DEFAULT_SETTINGS.completed_stamp_text;
+            selectThemeColor(s.theme_color || 'emerald');
+        }
+        async function adminSaveSettings(e) {
+            e.preventDefault();
+            if (!state.supaActive || !state.supaClient) {
+                showToast('Supabase bağlantısı yok. Önce Supabase bağlantısını kurun.', 'error');
+                return;
+            }
+            if (!state.isAdmin) {
+                const allowed = await verifyAdminSession();
+                if (!allowed) {
+                    showToast('Bu işlem için yönetici oturumu gerekli. Yeniden giriş yapın.', 'error');
+                    return;
+                }
+            }
+
+            const updated = {
+                id: 1,
+                title: document.getElementById('set-title').value.trim(),
+                subtitle: document.getElementById('set-subtitle').value.trim(),
+                campaign_quotes: document.getElementById('set-campaign-quotes').value.split(/\r?\n/).map(x => x.trim()).filter(Boolean),
+                logo_url: document.getElementById('set-logo-url').value.trim(),
+                theme_color: document.getElementById('set-theme-color').value || 'emerald',
+                footer_title: document.getElementById('set-footer-title').value.trim(),
+                account_holder: document.getElementById('set-account-holder').value.trim(),
+                iban: document.getElementById('set-iban').value.trim(),
+                footer_desc: document.getElementById('set-footer-desc').value.trim(),
+                completed_stamp_text: document.getElementById('set-completed-stamp-text').value.trim() || DEFAULT_SETTINGS.completed_stamp_text
+            };
+
+            const button = document.querySelector('#admin-settings-form button[type="submit"]');
+            const oldText = button ? button.textContent : '';
+            try {
+                if (button) { button.disabled = true; button.textContent = 'Kaydediliyor...'; }
+                const dbPayload = appRowToDb('ayarlar', updated);
+                const { data, error } = await state.supaClient
+                    .from('ayarlar')
+                    .upsert(dbPayload, { onConflict: 'id' })
+                    .select(selectAliases('ayarlar', Object.keys(DB_FIELDS.ayarlar)))
+                    .single();
+                if (error) throw error;
+                if (!data) throw new Error('Supabase kayıt doğrulaması yapılamadı.');
+
+                state.settings = { ...DEFAULT_SETTINGS, ...dbRowToApp('ayarlar', data) };
+                renderAll();
+                showToast('Ayarlar Supabase’e kaydedildi ve ana ekran yenilendi.');
+            } catch (err) {
+                console.error('Ayar kaydetme hatası:', err);
+                showToast('Ayarlar kaydedilemedi: ' + (err.message || err), 'error');
+            } finally {
+                if (button) { button.disabled = false; button.textContent = oldText || 'Ayarları Kaydet'; }
+            }
+        }
+        async function connectSupabase(e) {
+            e.preventDefault();
+            const url = document.getElementById('supa-url').value.trim(), key = document.getElementById('supa-key').value.trim();
+            if (!url || !key) return showToast('URL ve Anon Key giriniz.', 'error');
+            try {
+                const client = window.supabase.createClient(url, key);
+                const { error } = await client.from('faturalar').select('id').limit(1); if (error) throw error;
+                localStorage.setItem(LS_KEYS.supa, JSON.stringify({ url, key }));
+                state.supaClient = client; state.supaActive = true; const { data: sd } = await client.auth.getSession(); if (sd?.session) await verifyAdminSession(); updateConnectionUI(); await loadAllData(); showToast('Supabase bağlantısı başarılı!');
+            } catch (err) { showToast('Bağlantı başarısız: SQL tablolarını kontrol edin.', 'error'); }
+        }
+        async function disconnectSupabase() {
+            localStorage.removeItem(LS_KEYS.supa); state.supaClient = null; state.supaActive = false;
+            document.getElementById('supa-url').value = ''; document.getElementById('supa-key').value = '';
+            updateConnectionUI(); await loadAllData(); showToast('Supabase bağlantısı kesildi.', 'info');
+        }
+        function openPdfReport() {
+            const totalAll = state.invoices.reduce((a, i) => a + Number(i.amount || 0), 0);
+            const totalPaid = state.invoices.reduce((a, i) => a + Math.min(Number(i.amount || 0), Number(i.paid_amount || 0)), 0);
+            document.getElementById('rep-title').textContent = state.settings.title;
+            document.getElementById('rep-date').textContent = new Date().toLocaleDateString('tr-TR');
+            document.getElementById('rep-holder').textContent = state.settings.account_holder;
+            document.getElementById('rep-iban').textContent = state.settings.iban;
+            document.getElementById('rep-summary').innerHTML = `
+                <div class="p-3 bg-slate-50 border rounded-xl"><div class="text-[10px] font-bold text-slate-500">FATURA</div><div class="text-lg font-extrabold">${state.invoices.length}</div></div>
+                <div class="p-3 bg-slate-50 border rounded-xl"><div class="text-[10px] font-bold text-slate-500">TOPLAM</div><div class="text-lg font-extrabold">${money(totalAll)}</div></div>
+                <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl"><div class="text-[10px] font-bold text-emerald-700">ÖDENEN</div><div class="text-lg font-extrabold text-emerald-700">${money(totalPaid)}</div></div>
+                <div class="p-3 bg-rose-50 border border-rose-200 rounded-xl"><div class="text-[10px] font-bold text-rose-700">KALAN</div><div class="text-lg font-extrabold text-rose-600">${money(Math.max(0, totalAll - totalPaid))}</div></div>`;
+            document.getElementById('rep-tbody').innerHTML = state.invoices.map(i => `
+                <tr><td class="py-2 px-2 font-bold">${esc(i.category)}</td><td class="py-2 px-2">${esc(i.district)}</td><td class="py-2 px-2 font-mono">${esc(i.subscriber_no)}</td><td class="py-2 px-2">${formatDateTR(i.due_date)}</td>
+                <td class="py-2 px-2 text-right font-bold">${money(i.amount)}</td><td class="py-2 px-2 text-right text-emerald-700">${money(i.paid_amount)}</td><td class="py-2 px-2 text-right text-rose-600 font-bold">${money(Math.max(0, i.amount - i.paid_amount))}</td><td class="py-2 px-2 text-center">${esc(i.status)}</td></tr>`).join('');
+            openModal('pdf-report-modal');
+        }
+
+        // ============================================================
+        // HTML5 CANVAS PAYLAŞIM GÖRSELİ & KARUSEL OLUŞTURUCU
+        // ============================================================
+        const POSTER_THEMES = {
+            emerald: { primary: '#059669', from: '#064e3b', via: '#0f172a', to: '#115e59', accent: '#10b981' },
+            ocean: { primary: '#0284c7', from: '#0c4a6e', via: '#0f172a', to: '#155e75', accent: '#0ea5e9' },
+            indigo: { primary: '#4f46e5', from: '#312e81', via: '#0f172a', to: '#3730a3', accent: '#6366f1' },
+            burgundy: { primary: '#be123c', from: '#881337', via: '#0f172a', to: '#4c0519', accent: '#e11d48' },
+            amber: { primary: '#d97706', from: '#78350f', via: '#0f172a', to: '#92400e', accent: '#f59e0b' }
+        };
+        const CAT_COLORS = {
+            'Elektrik': { bg: '#fef3c7', text: '#92400e', bar: '#f59e0b' },
+            'Su': { bg: '#dbeafe', text: '#1e40af', bar: '#3b82f6' },
+            'Doğalgaz': { bg: '#ffedd5', text: '#9a3412', bar: '#f97316' },
+            'İnternet': { bg: '#f3e8ff', text: '#6b21a8', bar: '#a855f7' },
+            'Kira': { bg: '#ccfbf1', text: '#115e59', bar: '#14b8a6' }
+        };
+
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+        }
+        function wrapText(ctx, text, x, y, maxW, lh, maxL = 3) {
+            const words = String(text || '').split(' '); let line = '', lines = 0;
+            for (let n = 0; n < words.length; n++) {
+                const test = line + words[n] + ' ';
+                if (ctx.measureText(test).width > maxW && n > 0) { lines++; ctx.fillText(line.trim(), x, y); line = words[n] + ' '; y += lh; if (lines >= maxL - 1) break; }
+                else line = test;
+            }
+            if (lines < maxL) ctx.fillText(line.trim(), x, y);
+        }
+        function generateQRCanvas(text, size) {
+            return new Promise(res => {
+                if (!window.QRCode || !text) return res(null);
+                const tmp = document.createElement('div'); tmp.style.position = 'fixed'; tmp.style.left = '-9999px'; document.body.appendChild(tmp);
+                new QRCode(tmp, { text, width: size, height: size, colorDark: '#0f172a', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+                setTimeout(() => { const c = tmp.querySelector('canvas'); document.body.removeChild(tmp); res(c || null); }, 60);
+            });
+        }
+        function downloadCanvasPNG(canvasId, filename) {
+            const c = document.getElementById(canvasId), a = document.createElement('a');
+            a.download = filename; a.href = c.toDataURL('image/png', 1.0); document.body.appendChild(a); a.click(); document.body.removeChild(a);
+            showToast(`${filename} indirildi!`);
+        }
+
+        // TEKİL FATURA GÖRSELİ
+        function openSinglePosterModal(invId) { singlePosterInvId = invId; openModal('single-poster-modal'); setSinglePosterFormat(singlePosterFormat); }
+        function setSinglePosterFormat(fmt) {
+            singlePosterFormat = fmt;
+            document.querySelectorAll('.sp-fmt-btn').forEach(b => {
+                b.className = b.dataset.spfmt === fmt ? 'sp-fmt-btn px-4 py-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white' : 'sp-fmt-btn px-4 py-2 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900';
+            });
+            renderSinglePoster();
+        }
+        async function renderSinglePoster() {
+            const inv = state.invoices.find(i => i.id === singlePosterInvId); if (!inv) return;
+            const c = document.getElementById('single-invoice-canvas'), ctx = c.getContext('2d');
+            const W = 1080, H = singlePosterFormat === 'story' ? 1920 : 1080;
+            c.width = W; c.height = H;
+            const theme = POSTER_THEMES[state.settings.theme_color] || POSTER_THEMES.emerald;
+            const total = Number(inv.amount) || 0, paid = Math.min(total, Number(inv.paid_amount) || 0), rem = Math.max(0, total - paid), pct = total > 0 ? Math.round((paid / total) * 100) : 0;
+
+            const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, theme.from); grad.addColorStop(0.55, theme.via); grad.addColorStop(1, theme.to);
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+            ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.font = '700 22px Inter, sans-serif';
+            ctx.fillText(state.settings.title.toUpperCase(), W / 2, singlePosterFormat === 'story' ? 170 : 110);
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 54px Inter, sans-serif';
+            ctx.fillText(`${inv.category} Faturası Desteği`, W / 2, singlePosterFormat === 'story' ? 245 : 175);
+
+            const cardY = singlePosterFormat === 'story' ? 340 : 230, cardH = singlePosterFormat === 'story' ? 860 : 520;
+            roundRectPath(ctx, 70, cardY, W - 140, cardH, 36); ctx.fillStyle = '#ffffff'; ctx.fill();
+            ctx.fillStyle = '#334155'; ctx.font = '700 28px Inter, sans-serif';
+            ctx.fillText(`${inv.district || 'Merkez'}  •  Abone: ${maskSub(inv.subscriber_no)}`, W / 2, cardY + 80);
+            ctx.fillStyle = '#64748b'; ctx.font = '600 22px Inter, sans-serif';
+            ctx.fillText(`Son Ödeme Tarihi: ${formatDateTR(inv.due_date)}`, W / 2, cardY + 126);
+
+            const bx = 110, bw = (W - 220 - 40) / 3, by = cardY + 170;
+            [{ l: 'TOPLAM', v: money(total), col: '#0f172a', bg: '#f1f5f9' }, { l: 'ÖDENEN', v: money(paid), col: '#047857', bg: '#ecfdf5' }, { l: 'KALAN', v: money(rem), col: '#dc2626', bg: '#fff1f2' }].forEach((b, idx) => {
+                roundRectPath(ctx, bx + idx * (bw + 20), by, bw, 150, 22); ctx.fillStyle = b.bg; ctx.fill();
+                ctx.fillStyle = '#64748b'; ctx.font = '800 18px Inter, sans-serif'; ctx.fillText(b.l, bx + idx * (bw + 20) + bw / 2, by + 50);
+                ctx.fillStyle = b.col; ctx.font = '800 32px Inter, sans-serif'; ctx.fillText(b.v, bx + idx * (bw + 20) + bw / 2, by + 106);
+            });
+
+            const pbY = cardY + cardH - 110;
+            ctx.fillStyle = theme.primary; ctx.font = '800 24px Inter, sans-serif'; ctx.fillText(`Tamamlanma Oranı: %${pct}`, W / 2, pbY - 22);
+            roundRectPath(ctx, 130, pbY, W - 260, 28, 14); ctx.fillStyle = '#e2e8f0'; ctx.fill();
+            if (pct > 0) { roundRectPath(ctx, 130, pbY, Math.max(28, ((W - 260) * pct) / 100), 28, 14); ctx.fillStyle = theme.primary; ctx.fill(); }
+
+            const fY = H - (singlePosterFormat === 'story' ? 390 : 270);
+            roundRectPath(ctx, 70, fY, W - 140, 220, 28); ctx.fillStyle = 'rgba(15,23,42,0.85)'; ctx.fill();
+            ctx.textAlign = 'left'; ctx.fillStyle = '#34d399'; ctx.font = '800 18px Inter, sans-serif'; ctx.fillText('HAVALE / EFT IBAN', 110, fY + 55);
+            ctx.fillStyle = '#ffffff'; ctx.font = '800 26px Inter, sans-serif'; ctx.fillText(state.settings.account_holder, 110, fY + 100);
+            ctx.fillStyle = '#34d399'; ctx.font = '800 24px monospace'; ctx.fillText(state.settings.iban, 110, fY + 150);
+            const qrSize = 156; roundRectPath(ctx, W - 110 - qrSize - 14, fY + 18, qrSize + 28, qrSize + 28, 18); ctx.fillStyle = '#fff'; ctx.fill();
+            const qrc = await generateQRCanvas(state.settings.iban, qrSize); if (qrc) ctx.drawImage(qrc, W - 110 - qrSize, fY + 32, qrSize, qrSize);
+        }
+
+        // TÜM FATURALAR & KARUSEL
+        function getPosterList() {
+            const inc = document.getElementById('poster-include-paid').checked;
+            return state.invoices.filter(inv => inc || (Number(inv.amount) - Number(inv.paid_amount)) > 0).sort((a, b) => new Date(a.due_date) - new Date(b.due_date));
+        }
+        function openAllInvoicesPosterModal() { openModal('poster-modal'); setPosterFormat(currentPosterFormat); }
+        function setPosterFormat(fmt) {
+            currentPosterFormat = fmt; carouselSlideIdx = 0;
+            document.querySelectorAll('.poster-fmt-btn').forEach(b => {
+                b.className = b.dataset.pfmt === fmt ? 'poster-fmt-btn px-3 py-2 rounded-xl text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white' : 'poster-fmt-btn px-3 py-2 rounded-xl text-xs font-bold border-2 border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900';
+            });
+            document.getElementById('carousel-nav-bar').classList.toggle('hidden', fmt !== 'carousel');
+            refreshPosterView();
+        }
+        function stepCarousel(dir) {
+            carouselSlideIdx = Math.max(0, Math.min(carouselTotalSlides - 1, carouselSlideIdx + dir));
+            refreshPosterView();
+        }
+        async function refreshPosterView() {
+            const list = getPosterList();
+            if (currentPosterFormat === 'carousel') {
+                const pages = Math.max(1, Math.ceil(list.length / 4));
+                carouselTotalSlides = 2 + pages;
+                if (carouselSlideIdx >= carouselTotalSlides) carouselSlideIdx = 0;
+                document.getElementById('carousel-slide-label').textContent = `Slayt ${carouselSlideIdx + 1} / ${carouselTotalSlides}`;
+                await renderCarouselSlide(list, carouselSlideIdx, pages);
+            } else {
+                await renderAllInvoicesPoster(list);
+            }
+        }
+        async function renderCarouselSlide(list, idx, pages) {
+            const c = document.getElementById('all-invoices-canvas'), ctx = c.getContext('2d'), W = 1080, H = 1080;
+            c.width = W; c.height = H;
+            const theme = POSTER_THEMES[state.settings.theme_color] || POSTER_THEMES.emerald;
+            const totalAll = list.reduce((a, i) => a + Number(i.amount || 0), 0), totalPaid = list.reduce((a, i) => a + Math.min(Number(i.amount || 0), Number(i.paid_amount || 0)), 0), totalRem = Math.max(0, totalAll - totalPaid);
+
+            if (idx === 0) {
+                const grad = ctx.createLinearGradient(0, 0, W, H); grad.addColorStop(0, theme.from); grad.addColorStop(0.55, theme.via); grad.addColorStop(1, theme.to);
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+                ctx.textAlign = 'center'; ctx.fillStyle = '#34d399'; ctx.font = '800 22px Inter, sans-serif';
+                ctx.fillText('ASKIDA FATURA DAYANIŞMA LİSTESİ', W / 2, 230);
+                ctx.fillStyle = '#ffffff'; ctx.font = '800 58px Inter, sans-serif'; ctx.fillText(state.settings.title, W / 2, 320);
+                ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '600 26px Inter, sans-serif'; ctx.fillText(`${list.length} Fatura • Kalan İhtiyaç: ${money(totalRem)}`, W / 2, 400);
+                roundRectPath(ctx, 140, 480, W - 280, 260, 32); ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fill();
+                ctx.fillStyle = '#ffffff'; ctx.font = '800 32px Inter, sans-serif'; ctx.fillText(`Toplam: ${money(totalAll)}`, W / 2, 570);
+                ctx.fillStyle = '#6ee7b7'; ctx.fillText(`Ödenen: ${money(totalPaid)}`, W / 2, 635);
+                ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = '700 24px Inter, sans-serif'; ctx.fillText('Detaylar için kaydırın →', W / 2, 880);
+            } else if (idx === carouselTotalSlides - 1) {
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+                ctx.textAlign = 'center'; ctx.fillStyle = '#34d399'; ctx.font = '800 22px Inter, sans-serif'; ctx.fillText('RESMİ HAVALE / EFT HESABI', W / 2, 130);
+                ctx.fillStyle = '#ffffff'; ctx.font = '800 42px Inter, sans-serif'; ctx.fillText(state.settings.account_holder, W / 2, 200);
+                roundRectPath(ctx, 90, 250, W - 180, 90, 20); ctx.fillStyle = '#1e293b'; ctx.fill();
+                ctx.fillStyle = '#34d399'; ctx.font = '800 30px monospace'; ctx.fillText(state.settings.iban, W / 2, 306);
+                const qrSize = 300; roundRectPath(ctx, (W - qrSize) / 2 - 20, 400, qrSize + 40, qrSize + 40, 28); ctx.fillStyle = '#ffffff'; ctx.fill();
+                const qrc = await generateQRCanvas(state.settings.iban, qrSize); if (qrc) ctx.drawImage(qrc, (W - qrSize) / 2, 420, qrSize, qrSize);
+                ctx.fillStyle = '#cbd5e1'; ctx.font = '500 22px Inter, sans-serif'; wrapText(ctx, state.settings.footer_desc, W / 2, 820, 860, 32, 3);
+            } else {
+                ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, 0, W, H);
+                ctx.fillStyle = theme.from; ctx.fillRect(0, 0, W, 150);
+                ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '800 36px Inter, sans-serif'; ctx.fillText(state.settings.title, 48, 72);
+                ctx.font = '600 20px Inter, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fillText(`Fatura Listesi — Sayfa ${idx} / ${pages}`, 48, 114);
+                const slice = list.slice((idx - 1) * 4, idx * 4);
+                slice.forEach((inv, i) => drawFullPosterRow(ctx, inv, 48, 195 + i * 198, W - 96, 174));
+            }
+            document.getElementById('poster-meta-info').textContent = `1080 x 1080 px • Slayt ${idx + 1}/${carouselTotalSlides} • PNG`;
+        }
+        async function renderAllInvoicesPoster(list) {
+            const c = document.getElementById('all-invoices-canvas'), ctx = c.getContext('2d');
+            const theme = POSTER_THEMES[state.settings.theme_color] || POSTER_THEMES.emerald;
+            const totalAll = list.reduce((a, i) => a + Number(i.amount || 0), 0), totalPaid = list.reduce((a, i) => a + Math.min(Number(i.amount || 0), Number(i.paid_amount || 0)), 0), totalRem = Math.max(0, totalAll - totalPaid);
+            const totalPct = totalAll > 0 ? Math.round((totalPaid / totalAll) * 100) : 0;
+            const W = 1080, pad = 44, headerH = currentPosterFormat === 'square' ? 190 : 220, sumH = currentPosterFormat === 'square' ? 160 : 185, footerH = currentPosterFormat === 'square' ? 230 : 260, gap = 24;
+            let H = currentPosterFormat === 'square' ? 1080 : currentPosterFormat === 'story' ? 1920 : headerH + sumH + Math.max(160, list.length * 144 + 32) + footerH + gap * 4 + pad;
+            c.width = W; c.height = H;
+
+            ctx.fillStyle = '#f1f5f9'; ctx.fillRect(0, 0, W, H);
+            const grad = ctx.createLinearGradient(0, 0, W, headerH); grad.addColorStop(0, theme.from); grad.addColorStop(0.55, theme.via); grad.addColorStop(1, theme.to);
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, W, headerH);
+            ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = '800 44px Inter, sans-serif'; ctx.fillText(state.settings.title, pad, 128);
+            ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.font = '600 20px Inter, sans-serif'; ctx.fillText('Tüm aktif faturaların güncel özet listesi', pad, 170);
+
+            const sumY = headerH + gap; roundRectPath(ctx, pad, sumY, W - pad * 2, sumH, 24); ctx.fillStyle = '#ffffff'; ctx.fill();
+            const statW = (W - pad * 2 - 48) / 4;
+            [{ l: 'FATURA', v: `${list.length} Adet`, col: '#0f172a' }, { l: 'TOPLAM', v: money(totalAll), col: '#334155' }, { l: 'ÖDENEN', v: money(totalPaid), col: '#047857' }, { l: 'KALAN', v: money(totalRem), col: '#dc2626' }].forEach((s, i) => {
+                ctx.fillStyle = '#64748b'; ctx.font = '700 14px Inter, sans-serif'; ctx.fillText(s.l, pad + 24 + i * statW, sumY + 42);
+                ctx.fillStyle = s.col; ctx.font = '800 27px Inter, sans-serif'; ctx.fillText(s.v, pad + 24 + i * statW, sumY + 80);
+            });
+            roundRectPath(ctx, pad + 24, sumY + sumH - 42, W - pad * 2 - 48, 16, 8); ctx.fillStyle = '#e2e8f0'; ctx.fill();
+            if (totalPct > 0) { roundRectPath(ctx, pad + 24, sumY + sumH - 42, Math.max(16, ((W - pad * 2 - 48) * totalPct) / 100), 16, 8); ctx.fillStyle = theme.primary; ctx.fill(); }
+
+            const listTop = sumY + sumH + gap, footerY = H - footerH - gap;
+            const maxRows = currentPosterFormat === 'square' ? Math.min(list.length, 3) : currentPosterFormat === 'story' ? Math.min(list.length, 8) : list.length;
+            const rowH = 128;
+            for (let i = 0; i < maxRows; i++) drawFullPosterRow(ctx, list[i], pad, listTop + i * (rowH + 16), W - pad * 2, rowH);
+
+            roundRectPath(ctx, pad, footerY, W - pad * 2, footerH, 28); ctx.fillStyle = '#0f172a'; ctx.fill();
+            const qrSize = 166, qrX = W - pad - qrSize - 32, qrY = footerY + (footerH - qrSize) / 2;
+            ctx.textAlign = 'left'; ctx.fillStyle = theme.accent; ctx.font = '800 15px Inter, sans-serif'; ctx.fillText('RESMİ HAVALE / EFT HESABI', pad + 32, footerY + 48);
+            ctx.fillStyle = '#fff'; ctx.font = '800 24px Inter, sans-serif'; ctx.fillText(state.settings.account_holder, pad + 32, footerY + 88);
+            ctx.fillStyle = '#34d399'; ctx.font = '800 23px monospace'; ctx.fillText(state.settings.iban, pad + 32, footerY + 138);
+            ctx.fillStyle = '#cbd5e1'; ctx.font = '500 16px Inter, sans-serif'; wrapText(ctx, state.settings.footer_desc, pad + 32, footerY + 178, W - pad * 2 - qrSize - 104, 22, 2);
+            roundRectPath(ctx, qrX - 12, qrY - 12, qrSize + 24, qrSize + 24, 18); ctx.fillStyle = '#fff'; ctx.fill();
+            const qrc = await generateQRCanvas(state.settings.iban, qrSize); if (qrc) ctx.drawImage(qrc, qrX, qrY, qrSize, qrSize);
+            document.getElementById('poster-meta-info').textContent = `${W} x ${H} px • ${list.length} fatura • PNG`;
+        }
+        function drawFullPosterRow(ctx, inv, x, y, w, h) {
+            const total = Number(inv.amount) || 0, paid = Math.min(total, Number(inv.paid_amount) || 0), rem = Math.max(0, total - paid), pct = total > 0 ? Math.round((paid / total) * 100) : 0;
+            const isDone = rem <= 0, cc = CAT_COLORS[inv.category] || CAT_COLORS['Elektrik'];
+            roundRectPath(ctx, x, y, w, h, 20); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = isDone ? '#6ee7b7' : '#cbd5e1'; ctx.lineWidth = 2; ctx.stroke();
+            roundRectPath(ctx, x, y, 12, h, 6); ctx.fillStyle = isDone ? '#10b981' : cc.bar; ctx.fill();
+            ctx.textAlign = 'left'; ctx.fillStyle = cc.text; ctx.font = '800 18px Inter, sans-serif'; ctx.fillText(inv.category, x + 28, y + 40);
+            ctx.fillStyle = '#334155'; ctx.font = '700 18px Inter, sans-serif'; ctx.fillText(`${inv.district || 'Merkez'} • Abone: ${maskSub(inv.subscriber_no)}`, x + 28, y + 78);
+            ctx.fillStyle = '#64748b'; ctx.font = '600 15px Inter, sans-serif'; ctx.fillText(`Son Ödeme: ${formatDateTR(inv.due_date)}`, x + 28, y + 106);
+            ctx.textAlign = 'right'; ctx.fillStyle = '#64748b'; ctx.font = '700 15px Inter, sans-serif'; ctx.fillText(`Toplam: ${money(total)} | Ödenen: ${money(paid)}`, x + w - 24, y + 40);
+            ctx.fillStyle = isDone ? '#059669' : '#dc2626'; ctx.font = '800 28px Inter, sans-serif'; ctx.fillText(isDone ? 'ÖDENDİ' : `Kalan: ${money(rem)}`, x + w - 24, y + 80);
+            roundRectPath(ctx, x + w - 280 - 24, y + 98, 280, 12, 6); ctx.fillStyle = '#e2e8f0'; ctx.fill();
+            if (pct > 0) { roundRectPath(ctx, x + w - 280 - 24, y + 98, Math.max(12, (280 * pct) / 100), 12, 6); ctx.fillStyle = isDone ? '#10b981' : '#f59e0b'; ctx.fill(); }
+        }
+        function downloadCurrentPoster() {
+            const name = currentPosterFormat === 'carousel' ? `askida-fatura-slayt-${carouselSlideIdx + 1}.png` : `askida-fatura-${currentPosterFormat}.png`;
+            downloadCanvasPNG('all-invoices-canvas', name);
+        }
+        async function downloadAllCarouselSlides() {
+            const list = getPosterList(), pages = Math.max(1, Math.ceil(list.length / 4)), total = 2 + pages;
+            for (let i = 0; i < total; i++) {
+                await renderCarouselSlide(list, i, pages);
+                downloadCanvasPNG('all-invoices-canvas', `askida-fatura-slayt-${i + 1}.png`);
+                await new Promise(r => setTimeout(r, 350));
+            }
+            showToast('Tüm karusel slaytları indirildi!');
+        }
+    </script>
+</body>
+</html>
