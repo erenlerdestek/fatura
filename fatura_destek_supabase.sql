@@ -15,12 +15,17 @@ create table if not exists public.faturalar (
     kategori text not null default '',
     ilce text not null default '',
     abone_no text not null default '',
+    abone_no_goster boolean not null default true,
     tutar numeric(12,2) not null default 0,
     odenen_tutar numeric(12,2) not null default 0,
     son_odeme_tarihi date,
     durum text not null default 'Bekliyor',
     kayit_tarihi timestamptz not null default now()
 );
+
+-- Mevcut veritabanlarına da güvenli biçimde eklenir; eski faturalar görünür kalır.
+alter table public.faturalar
+    add column if not exists abone_no_goster boolean not null default true;
 
 create table if not exists public.bagislar (
     id text primary key,
