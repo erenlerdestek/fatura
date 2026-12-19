@@ -305,125 +305,6 @@
             <div id="campaign-quote-card" class="relative mt-5 overflow-hidden rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 via-white to-green-100 dark:from-emerald-950/60 dark:via-slate-900 dark:to-green-950/50 p-5 sm:p-7 shadow-sm">
                 <div class="absolute -right-3 -top-5 text-emerald-200/70 dark:text-emerald-800/40 text-8xl font-serif select-none">”</div>
                 <div class="relative flex items-start gap-3 sm:gap-4">
-                    <span class="text-5xl sm:text-6xl leading-none font-ser.5 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span>
-                            Supabase bağlantısı yok
-                        </span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 shrink-0">
-                <button onclick="toggleDarkMode()" title="Karanlık / Aydınlık Mod" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center transition-colors border border-slate-200 dark:border-slate-700">
-                    <i id="dark-mode-icon" data-lucide="moon" class="w-4 h-4"></i>
-                </button>
-                <button type="button" onclick="openModal('iban-modal')" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors">
-                    <i data-lucide="qr-code" class="w-4 h-4"></i>
-                    <span>IBAN & QR</span>
-                </button>
-                <button onclick="openAdminGate()" class="relative inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold text-white bg-slate-900 dark:theme-btn hover:opacity-95 shadow-sm transition-all active:scale-95">
-                    <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400 dark:text-white"></i>
-                    <span class="hidden sm:inline">Yönetici Girişi</span>
-                    <span class="sm:hidden">Panel</span>
-                    <span id="nav-pending-dot" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-rose-600 text-white text-[11px] font-extrabold flex items-center justify-center border-2 border-white dark:border-slate-900">0</span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <main class="flex-grow no-print">
-        <!-- ========================================================== -->
-        <!-- 2. DİNAMİK HERO BAŞLIK VE AÇIKLAMA                         -->
-        <!-- ========================================================== -->
-        <section class="theme-hero text-white pt-10 pb-16 sm:pt-14 sm:pb-20 relative overflow-hidden">
-            <div class="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.12),transparent_55%)] pointer-events-none"></div>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs font-bold uppercase tracking-wider mb-4">
-                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-emerald-300"></i>
-                    Şeffaf & Güvenli Dayanışma
-                </span>
-                <h2 id="hero-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight max-w-3xl mx-auto">Fatura Destek Programı</h2>
-                <p id="hero-subtitle" class="mt-4 text-base sm:text-lg lg:text-xl text-white/95 max-w-3xl mx-auto leading-relaxed font-medium">
-                    İhtiyaç sahibi ailelerin elektrik, su, doğalgaz, internet ve kira faturalarının tamamını veya dilediğiniz tutar kadarını (parçalı olarak) üstlenerek dayanışmaya katılabilirsiniz.
-                </p>
-                <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
-                    <a href="#invoices-section" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white text-slate-900 font-extrabold text-sm shadow-lg hover:bg-slate-100 transition-all active:scale-95">
-                        <i data-lucide="hand-heart" class="w-4 h-4 text-emerald-600"></i>
-                        Faturaları İncele & Destek Ol
-                    </a>
-                    <button type="button" onclick="openModal('iban-modal')" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-bold text-sm transition-all">
-                        <i data-lucide="landmark" class="w-4 h-4"></i>
-                        IBAN Bilgileri
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- ========================================================== -->
-        <!-- 3. CANLI İSTATİSTİK KARTLARI + GENEL İLERLEME ÇUBUĞU       -->
-        <!-- ========================================================== -->
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-8 relative z-10 space-y-4">
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <div class="stat-card-total rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide">Toplam Fatura</span>
-                        <div class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="layers" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div id="stat-total-all" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-indigo-700 dark:text-indigo-300 truncate">₺0,00</div>
-                    <div id="stat-pending-invoices" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 destek bekleyen kayıt</div>
-                </div>
-
-                <div class="stat-card-paid rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wide">Ödenen</span>
-                        <div class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="trending-up" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div id="stat-total-paid" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-emerald-700 dark:text-emerald-400 truncate">₺0,00</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Onaylanmış destekler</div>
-                </div>
-
-                <div class="stat-card-remaining rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="text-[11px] font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wide">Kalan</span>
-                        <div class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="alert-circle" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div id="stat-total-remaining" class="text-xl sm:text-2xl lg:text-3xl font-extrabold text-rose-600 dark:text-rose-400 truncate">₺0,00</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Toplam kalan ihtiyaç</div>
-                </div>
-
-                <div class="stat-card-donors rounded-2xl p-4 sm:p-5 border-2 shadow-sm">
-                    <div class="flex items-center justify-between gap-2 mb-2">
-                        <span class="text-[11px] font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wide">Destekçi Sayısı</span>
-                        <div class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                            <i data-lucide="users" class="w-4 h-4"></i>
-                        </div>
-                    </div>
-                    <div id="stat-donor-count" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">0</div>
-                    <div class="text-xs text-slate-500 dark:text-slate-400 mt-1">Onaylı hayırsever</div>
-                </div>
-            </div>
-
-            <!-- Genel İlerleme Çubuğu -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between text-xs sm:text-sm font-bold mb-2">
-                    <span class="text-slate-600 dark:text-slate-300">Genel Kampanya Tamamlanma Oranı</span>
-                    <span id="stat-global-pct" class="theme-text font-extrabold">%0</span>
-                </div>
-                <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700">
-                    <div id="stat-global-bar" class="progress-fill h-full theme-btn rounded-full" style="width: 0%"></div>
-                </div>
-            </div>
-
-            <!-- Gönülden Bir Söz -->
-            <div id="campaign-quote-card" class="relative mt-5 overflow-hidden rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 via-white to-green-100 dark:from-emerald-950/60 dark:via-slate-900 dark:to-green-950/50 p-5 sm:p-7 shadow-sm">
-                <div class="absolute -right-3 -top-5 text-emerald-200/70 dark:text-emerald-800/40 text-8xl font-serif select-none">”</div>
-                <div class="relative flex items-start gap-3 sm:gap-4">
                     <span class="text-5xl sm:text-6xl leading-none font-serif text-emerald-500/80 select-none">“</span>
                     <div class="min-w-0 flex-1 text-center">
                         <div class="inline-flex items-center gap-2 rounded-full theme-btn px-4 py-1.5 text-white text-sm sm:text-base font-extrabold mb-3">
@@ -713,12 +594,8 @@
                     <strong id="cert-category">Elektrik</strong> faturası için gerçekleştirdiğiniz
                     <strong id="cert-amount" class="text-emerald-800">₺0,00</strong> tutarındaki değerli desteğinizden dolayı gönülden teşekkür ederiz.
                 </p>
-                <div class="mt-10 pt-5 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600 font-serif">
-                    <div>Tarih: <strong id="cert-date" class="text-slate-900">-</strong></div>
-                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-emerald-700/40 bg-emerald-50 text-emerald-900 font-sans font-bold text-[10px] uppercase tracking-wider">
-                        <i data-lucide="badge-check" class="w-3.5 h-3.5"></i> Onaylı Dijital Mühür
-                    </div>
-                    <div>Belge No: <strong id="cert-no" class="font-mono text-slate-900">-</strong></div>
+                <div class="mt-10 pt-5 border-t border-slate-200 flex items-center justify-center text-xs text-slate-600 font-serif">
+                    <strong id="cert-date" class="text-slate-900">-</strong>
                 </div>
             </div>
             <div class="flex flex-wrap justify-end gap-2 mt-4 no-print">
@@ -843,6 +720,11 @@
                                     <option value="Telefon">Telefon</option>
                                     <option value="Diğer">Diğer</option>
                                 </select>
+                                <div class="mt-2 flex gap-2">
+                                    <input type="text" id="adm-new-category" maxlength="40" placeholder="Yeni fatura türü ekle" class="min-w-0 flex-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs">
+                                    <button type="button" onclick="addInvoiceCategory()" class="px-3 py-2 rounded-lg theme-btn text-white text-xs font-bold">Tür Ekle</button>
+                                </div>
+                                <div id="adm-category-chips" class="flex flex-wrap gap-1.5 mt-2"></div>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-500 mb-1">Firma</label>
@@ -851,6 +733,10 @@
                             <div>
                                 <label class="block text-xs font-bold text-slate-500 mb-1">Abone No</label>
                                 <input type="text" id="adm-subno" required placeholder="Örn: 4582914821" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm">
+                                <label class="mt-2 flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="adm-show-subno" checked class="w-4 h-4 accent-emerald-600">
+                                    Kartta abone no göster
+                                </label>
                             </div>
                             <div>
                                 <label class="block text-xs font-bold text-slate-500 mb-1">Toplam Tutar (₺)</label>
@@ -1050,12 +936,16 @@ create table if not exists public.faturalar (
   kategori text not null default &#x27;&#x27;,
   ilce text not null default &#x27;&#x27;,
   abone_no text not null default &#x27;&#x27;,
+  abone_no_goster boolean not null default true,
   tutar numeric(12,2) not null default 0,
   odenen_tutar numeric(12,2) not null default 0,
   son_odeme_tarihi date,
   durum text not null default &#x27;Bekliyor&#x27;,
   kayit_tarihi timestamptz not null default now()
 );
+
+alter table public.faturalar
+  add column if not exists abone_no_goster boolean not null default true;
 
 create table if not exists public.bagislar (
   id text primary key,
@@ -1334,6 +1224,43 @@ alter table if exists public.settings drop column if exists admin_password;
         const DONORS_PAGE_SIZE = 10;
         let donorsCurrentPage = 1;
 
+        const CUSTOM_CATEGORY_KEY = 'fdp_custom_invoice_categories_v1';
+        const DEFAULT_INVOICE_CATEGORIES = ['Elektrik', 'Su', 'Doğalgaz', 'İnternet', 'Telefon', 'Diğer'];
+        function getCustomInvoiceCategories() {
+            try { const v = JSON.parse(localStorage.getItem(CUSTOM_CATEGORY_KEY) || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()) : []; }
+            catch (_) { return []; }
+        }
+        function getInvoiceCategories() { return [...new Set([...DEFAULT_INVOICE_CATEGORIES, ...getCustomInvoiceCategories(), ...(state.invoices || []).map(i => i.category).filter(Boolean)])]; }
+        // Abone numarası görünürlüğü her faturanın Supabase kaydında saklanır.
+        // Eski kayıtlarda alan null/undefined ise geriye dönük uyumluluk için gösterilir.
+        function invoiceShowsSubscriberNumber(inv) {
+            return !inv || inv.show_subscriber_no !== false;
+        }
+        function renderInvoiceCategoryOptions(selected) {
+            const select = document.getElementById('adm-cat'); if (!select) return;
+            const value = selected || select.value || DEFAULT_INVOICE_CATEGORIES[0];
+            select.innerHTML = getInvoiceCategories().map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+            if (getInvoiceCategories().includes(value)) select.value = value;
+            renderInvoiceCategoryChips();
+        }
+        function renderInvoiceCategoryChips() {
+            const box = document.getElementById('adm-category-chips'); if (!box) return;
+            const custom = getCustomInvoiceCategories();
+            box.innerHTML = custom.map(c => `<span class="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-800 px-2.5 py-1 text-[11px] font-semibold">${esc(c)} <button type="button" onclick="removeInvoiceCategory(${JSON.stringify(c).replace(/</g,'\\u003c')})" aria-label="Türü sil" class="text-rose-600 font-extrabold">×</button></span>`).join('') || '<span class="text-[11px] text-slate-400">Özel tür eklenmedi.</span>';
+        }
+        function addInvoiceCategory() {
+            const input = document.getElementById('adm-new-category'); const name = (input?.value || '').trim();
+            if (!name) { showToast('Lütfen fatura türü adı girin.', 'error'); return; }
+            if (getInvoiceCategories().some(c => c.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) { showToast('Bu fatura türü zaten mevcut.', 'info'); return; }
+            const items = [...getCustomInvoiceCategories(), name]; localStorage.setItem(CUSTOM_CATEGORY_KEY, JSON.stringify(items));
+            renderInvoiceCategoryOptions(name); if (input) input.value = ''; showToast('Yeni fatura türü eklendi.');
+        }
+        function removeInvoiceCategory(name) {
+            if (state.invoices.some(i => i.category === name)) { showToast('Bu tür kayıtlı faturalarda kullanılıyor. Önce faturaları başka türe taşıyın.', 'error'); return; }
+            localStorage.setItem(CUSTOM_CATEGORY_KEY, JSON.stringify(getCustomInvoiceCategories().filter(c => c !== name)));
+            renderInvoiceCategoryOptions(); showToast('Özel fatura türü silindi.', 'info');
+        }
+
         document.addEventListener('DOMContentLoaded', async () => {
             try {
                 document.getElementById('current-year').textContent = new Date().getFullYear();
@@ -1405,7 +1332,7 @@ alter table if exists public.settings drop column if exists admin_password;
         }
 
         const DB_FIELDS = {
-            faturalar: { id:'id', category:'kategori', district:'ilce', subscriber_no:'abone_no', amount:'tutar', paid_amount:'odenen_tutar', due_date:'son_odeme_tarihi', status:'durum', created_at:'kayit_tarihi' },
+            faturalar: { id:'id', category:'kategori', district:'ilce', subscriber_no:'abone_no', show_subscriber_no:'abone_no_goster', amount:'tutar', paid_amount:'odenen_tutar', due_date:'son_odeme_tarihi', status:'durum', created_at:'kayit_tarihi' },
             bagislar: { id:'id', invoice_id:'fatura_id', donor_name:'bagisci_adi', phone:'telefon', amount:'tutar', receipt_note:'dekont_notu', receipt_data_url:'dekont_verisi', status:'durum', created_at:'kayit_tarihi' },
             ayarlar: { id:'id', title:'baslik', subtitle:'alt_baslik', footer_title:'altbilgi_baslik', iban:'iban', account_holder:'hesap_sahibi', footer_desc:'altbilgi_aciklama', logo_url:'logo_url', theme_color:'tema_rengi', completed_stamp_text:'tamamlandi_metin', campaign_quotes:'kampanya_sozleri' }
         };
@@ -1518,7 +1445,7 @@ alter table if exists public.settings drop column if exists admin_password;
         function shareInvoiceWhatsApp(invId) {
             const inv = state.invoices.find(i => i.id === invId); if (!inv) return;
             const rem = Math.max(0, Number(inv.amount) - Number(inv.paid_amount));
-            const msg = `${state.settings.title}\n${inv.category} Faturası (${inv.district || ''})\nAbone: ${maskSub(inv.subscriber_no)}\nToplam: ${money(inv.amount)} | Kalan: ${money(rem)}\nSon Ödeme: ${formatDateTR(inv.due_date)}\n\nIBAN: ${state.settings.iban}\nHesap Sahibi: ${state.settings.account_holder}`;
+            const msg = `${state.settings.title}\n${inv.category} Faturası (${inv.district || ''})\nAbone No: ${inv.subscriber_no || '-'}\nToplam: ${money(inv.amount)} | Kalan: ${money(rem)}\nSon Ödeme: ${formatDateTR(inv.due_date)}\n\nIBAN: ${state.settings.iban}\nHesap Sahibi: ${state.settings.account_holder}`;
             window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
         }
         function shareGeneralWhatsApp() {
@@ -1702,7 +1629,7 @@ alter table if exists public.settings drop column if exists admin_password;
                             </div>
                             <div class="grid grid-cols-2 gap-2 text-xs text-slate-500 dark:text-slate-400 mb-4">
                                 <div><i data-lucide="map-pin" class="w-3 h-3 inline mr-1"></i><strong class="text-slate-800 dark:text-slate-200">${esc(inv.district || 'Merkez')}</strong></div>
-                                <div class="text-right"><span class="subscriber-number-highlight"><span class="subscriber-label">ABONE NO</span><strong class="subscriber-value font-mono">${esc(inv.subscriber_no || '-')}</strong></span></div>
+                                ${invoiceShowsSubscriberNumber(inv) ? `<div class="text-right"><span class="subscriber-number-highlight"><span class="subscriber-label">ABONE NO</span><strong class="subscriber-value font-mono">${esc(inv.subscriber_no || '-')}</strong></span></div>` : '<div></div>'}
                                 <div class="col-span-2">Son Ödeme: <strong class="text-slate-800 dark:text-slate-200">${formatDateTR(inv.due_date)}</strong></div>
                             </div>
                             <div class="grid grid-cols-3 gap-2 text-center mb-3">
@@ -1807,10 +1734,9 @@ alter table if exists public.settings drop column if exists admin_password;
             const inv = state.invoices.find(i => i.id === d.invoice_id);
             document.getElementById('cert-program-title').textContent = state.settings.title;
             document.getElementById('cert-donor-name').textContent = d.donor_name;
-            document.getElementById('cert-category').textContent = inv ? `${inv.category} (${maskSub(inv.subscriber_no)})` : 'Genel Dayanışma';
+            document.getElementById('cert-category').textContent = inv ? `${inv.category} (Abone No: ${inv.subscriber_no || '-'})` : 'Genel Dayanışma';
             document.getElementById('cert-amount').textContent = money(d.amount);
             document.getElementById('cert-date').textContent = formatDateTR(d.created_at);
-            document.getElementById('cert-no').textContent = d.id.toUpperCase();
             openModal('certificate-modal');
         }
 
@@ -1932,6 +1858,7 @@ alter table if exists public.settings drop column if exists admin_password;
             } catch (err) { showToast('Hata: ' + err.message, 'error'); }
         }
         function renderAdminInvoices() {
+            renderInvoiceCategoryOptions(document.getElementById('adm-cat')?.value);
             const tbody = document.getElementById('admin-invoices-tbody');
             tbody.innerHTML = state.invoices.map(inv => {
                 const rem = Math.max(0, Number(inv.amount) - Number(inv.paid_amount));
@@ -1954,6 +1881,7 @@ alter table if exists public.settings drop column if exists admin_password;
             document.getElementById('adm-cat').value = inv.category;
             document.getElementById('adm-district').value = inv.district;
             document.getElementById('adm-subno').value = inv.subscriber_no;
+            document.getElementById('adm-show-subno').checked = invoiceShowsSubscriberNumber(inv);
             document.getElementById('adm-amount').value = inv.amount;
             document.getElementById('adm-due').value = inv.due_date;
             document.getElementById('adm-inv-form-title').textContent = 'Faturayı Düzenle';
@@ -1963,6 +1891,7 @@ alter table if exists public.settings drop column if exists admin_password;
         function resetAdminInvoiceForm() {
             document.getElementById('admin-invoice-form').reset();
             document.getElementById('adm-inv-edit-id').value = '';
+            document.getElementById('adm-show-subno').checked = true;
             document.getElementById('adm-due').value = new Date().toISOString().split('T')[0];
             document.getElementById('adm-inv-form-title').textContent = 'Yeni Fatura Ekle';
             document.getElementById('adm-inv-submit-btn').textContent = 'Faturayı Kaydet';
@@ -1971,10 +1900,12 @@ alter table if exists public.settings drop column if exists admin_password;
         async function adminSaveInvoice(e) {
             e.preventDefault();
             const editId = document.getElementById('adm-inv-edit-id').value;
+            const showSubscriber = document.getElementById('adm-show-subno').checked;
             const payload = {
                 category: document.getElementById('adm-cat').value,
                 district: document.getElementById('adm-district').value.trim(),
                 subscriber_no: document.getElementById('adm-subno').value.trim(),
+                show_subscriber_no: showSubscriber,
                 amount: parseFloat(document.getElementById('adm-amount').value),
                 due_date: document.getElementById('adm-due').value
             };
@@ -2220,7 +2151,7 @@ alter table if exists public.settings drop column if exists admin_password;
             const cardY = singlePosterFormat === 'story' ? 340 : 230, cardH = singlePosterFormat === 'story' ? 860 : 520;
             roundRectPath(ctx, 70, cardY, W - 140, cardH, 36); ctx.fillStyle = '#ffffff'; ctx.fill();
             ctx.fillStyle = '#334155'; ctx.font = '700 28px Inter, sans-serif';
-            ctx.fillText(`${inv.district || 'Merkez'}  •  Abone: ${maskSub(inv.subscriber_no)}`, W / 2, cardY + 80);
+            ctx.fillText(invoiceShowsSubscriberNumber(inv) ? `${inv.district || 'Merkez'}  •  Abone No: ${inv.subscriber_no || '-'}` : `${inv.district || 'Merkez'}`, W / 2, cardY + 80);
             ctx.fillStyle = '#64748b'; ctx.font = '600 22px Inter, sans-serif';
             ctx.fillText(`Son Ödeme Tarihi: ${formatDateTR(inv.due_date)}`, W / 2, cardY + 126);
 
@@ -2356,7 +2287,7 @@ alter table if exists public.settings drop column if exists admin_password;
             roundRectPath(ctx, x, y, w, h, 20); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = isDone ? '#6ee7b7' : '#cbd5e1'; ctx.lineWidth = 2; ctx.stroke();
             roundRectPath(ctx, x, y, 12, h, 6); ctx.fillStyle = isDone ? '#10b981' : cc.bar; ctx.fill();
             ctx.textAlign = 'left'; ctx.fillStyle = cc.text; ctx.font = '800 18px Inter, sans-serif'; ctx.fillText(inv.category, x + 28, y + 40);
-            ctx.fillStyle = '#334155'; ctx.font = '700 18px Inter, sans-serif'; ctx.fillText(`${inv.district || 'Merkez'} • Abone: ${maskSub(inv.subscriber_no)}`, x + 28, y + 78);
+            ctx.fillStyle = '#334155'; ctx.font = '700 18px Inter, sans-serif'; ctx.fillText(invoiceShowsSubscriberNumber(inv) ? `${inv.district || 'Merkez'} • Abone No: ${inv.subscriber_no || '-'}` : `${inv.district || 'Merkez'}`, x + 28, y + 78);
             ctx.fillStyle = '#64748b'; ctx.font = '600 15px Inter, sans-serif'; ctx.fillText(`Son Ödeme: ${formatDateTR(inv.due_date)}`, x + 28, y + 106);
             ctx.textAlign = 'right'; ctx.fillStyle = '#64748b'; ctx.font = '700 15px Inter, sans-serif'; ctx.fillText(`Toplam: ${money(total)} | Ödenen: ${money(paid)}`, x + w - 24, y + 40);
             ctx.fillStyle = isDone ? '#059669' : '#dc2626'; ctx.font = '800 28px Inter, sans-serif'; ctx.fillText(isDone ? 'ÖDENDİ' : `Kalan: ${money(rem)}`, x + w - 24, y + 80);
